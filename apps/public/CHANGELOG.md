@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.6.0](https://github.com/broffis/clt-coffee-map/compare/public-v0.5.0...public-v0.6.0) (2026-11-30)
+
+
+### Features
+
+* **public:** redesign discovery interface ([#115](https://github.com/broffis/clt-coffee-map/issues/115)) ([04a3f64](https://github.com/broffis/clt-coffee-map/commit/04a3f64be1922ec2f2646f117f6f8905f063c831))
+
 ## [0.5.0](https://github.com/broffis/clt-coffee-map/compare/public-v0.4.0...public-v0.5.0) (2026-11-27)
 
 
