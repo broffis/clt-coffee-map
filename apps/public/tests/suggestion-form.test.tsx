@@ -1,6 +1,11 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { SuggestionForm } from "../src/suggestions/SuggestionForm";
+import { submitSuggestionRequest } from "../src/suggestions/suggestion-client";
+import {
+  handleSuggestionSubmission,
+  SubmissionUnavailable,
+} from "../src/suggestions/suggestion-handler";
 
 describe("visitor suggestion form", () => {
   it("explains retention and validates required fields before submission", async () => {
@@ -65,6 +70,41 @@ describe("visitor suggestion form", () => {
     fireEvent.submit(screen.getByRole("form", { name: /suggestion/i }));
     expect(await screen.findByText(/too many attempts/i)).toBeVisible();
     expect(screen.getByLabelText(/shop name/i)).toHaveValue("Cafe One");
+    expect(screen.queryByText(/saved for review/i)).not.toBeInTheDocument();
+  });
+
+  it("does not claim success when the submission handler cannot persist", async () => {
+    const save = vi.fn(async () => {
+      throw new SubmissionUnavailable();
+    });
+    const request: typeof fetch = async (input, init) =>
+      handleSuggestionSubmission(
+        {
+          identify: () => "test-client",
+          limit: async () => true,
+          save,
+          now: () => new Date("2026-01-01T00:00:00Z"),
+          newId: () => "test-id",
+        },
+        new Request(new URL(String(input), "https://example.test"), init),
+      );
+    render(
+      <SuggestionForm
+        submit={(input) => submitSuggestionRequest(input, request)}
+      />,
+    );
+    fireEvent.change(screen.getByLabelText(/shop name/i), {
+      target: { value: "Cafe One" },
+    });
+    fireEvent.change(screen.getByLabelText(/details/i), {
+      target: { value: "A new cafe" },
+    });
+    fireEvent.change(screen.getByLabelText(/email/i), {
+      target: { value: "visitor@example.test" },
+    });
+    fireEvent.submit(screen.getByRole("form", { name: /suggestion/i }));
+    expect(await screen.findByText(/could not be sent/i)).toBeVisible();
+    expect(save).toHaveBeenCalledOnce();
     expect(screen.queryByText(/saved for review/i)).not.toBeInTheDocument();
   });
 });
