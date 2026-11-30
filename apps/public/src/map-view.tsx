@@ -144,6 +144,7 @@ function updateMarkers(
     }
     const tooltip = document.createElement("span");
     tooltip.textContent = location.shopName;
+    const popup = createPopup(location);
     const marker = leaflet
       .circleMarker([...location.coordinates], {
         radius: location.shopId === selectedShopId ? 10 : 7,
@@ -153,14 +154,29 @@ function updateMarkers(
         weight: 2,
       })
       .bindTooltip(tooltip, { direction: "top" })
-      .bindPopup(createPopup(location))
+      .bindPopup(popup)
       .on("click", () => onSelectShop.current(location.shopId));
     marker.addTo(map);
     const element = marker.getElement();
-    if (element !== undefined) {
+    if (element instanceof HTMLElement || element instanceof SVGElement) {
       element.setAttribute("tabindex", "0");
       element.setAttribute("role", "button");
       element.setAttribute("aria-label", location.shopName);
+      const handlePopupKeyDown = (event: KeyboardEvent) => {
+        const closeButton = popup
+          .closest(".leaflet-popup")
+          ?.querySelector(".leaflet-popup-close-button");
+        if (
+          event.key === "Escape" ||
+          ((event.key === "Enter" || event.key === " ") &&
+            event.target === closeButton)
+        ) {
+          event.preventDefault();
+          event.stopPropagation();
+          marker.closePopup();
+          element.focus();
+        }
+      };
       element.addEventListener("keydown", (event) => {
         if (
           event instanceof KeyboardEvent &&
@@ -168,6 +184,10 @@ function updateMarkers(
         ) {
           event.preventDefault();
           marker.openPopup();
+          const container = popup.closest<HTMLElement>(".leaflet-popup");
+          container?.removeEventListener("keydown", handlePopupKeyDown);
+          container?.addEventListener("keydown", handlePopupKeyDown);
+          popup.querySelector("a")?.focus();
           onSelectShop.current(location.shopId);
         }
       });
