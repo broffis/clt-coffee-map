@@ -25,6 +25,24 @@ export interface SuggestionRecord extends SuggestionInput {
 
 export const SUGGESTION_RETENTION_MS = 30 * 24 * 60 * 60 * 1000;
 
+export class SuggestionConfigurationError extends Error {
+  constructor() {
+    super("Suggestion database configuration is invalid.");
+    this.name = "SuggestionConfigurationError";
+  }
+}
+
+export function readSuggestionDatabaseConfig(
+  env: Readonly<Record<string, string | undefined>>,
+): { readonly uri: string; readonly databaseName: string } {
+  const uri = env.SUGGESTIONS_MONGODB_URI?.trim() ?? "";
+  const databaseName = env.SUGGESTIONS_MONGODB_DB_NAME?.trim() ?? "";
+  if (!/^mongodb(\+srv)?:\/\//.test(uri) || databaseName === "") {
+    throw new SuggestionConfigurationError();
+  }
+  return { uri, databaseName };
+}
+
 export type SuggestionErrors = Partial<
   Record<"form" | "name" | "details" | "email" | "address" | "link", string>
 >;
