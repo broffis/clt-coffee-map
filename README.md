@@ -6,6 +6,10 @@ Product scope is in [ROADMAP.md](ROADMAP.md), accepted
 choices are in [the ADRs](docs/decisions/), and contribution requirements are in
 [CONTRIBUTING.md](.github/CONTRIBUTING.md).
 
+See the [service provisioning checklist](docs/service-provisioning.md) for
+remaining development and production setup across Atlas, Clerk, storage, and
+hosting. The GitHub Project remains the work-status tracker.
+
 ## Getting started
 
 Use Node.js **24 LTS** (`.node-version`) and **pnpm 12.15.0**

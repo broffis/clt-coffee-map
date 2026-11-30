@@ -1,0 +1,85 @@
+# Service provisioning checklist
+
+Use this as a running inventory of environment setup and verification. The
+[GitHub Project](https://github.com/users/broffis/projects/1) and linked issues
+remain authoritative for work status. Update this checklist as resources are
+created or verified; record evidence in the relevant issue without secrets.
+An unchecked box means setup or verification remains, not necessarily that
+the resource does not exist.
+
+Development and production must have isolated data and credentials. Decide
+the Atlas deployment topology and tiers before provisioning; this checklist
+does not require a separate cluster per database or authorize paid upgrades.
+Use non-production data for development and tests. Do not copy production
+visitor contact details into development.
+
+## MongoDB Atlas
+
+| Dev | Prod | Setup or verification |
+| --- | --- | --- |
+| [ ] | [ ] | Choose and verify environment isolation, tier, network access, costs, and backup/restore strategy. |
+| [ ] | [ ] | Provision or verify curated shop/location and access/audit data stores; configure separate least-privilege public read, admin access-read, and editor-write credentials. |
+| [ ] | [ ] | Provision a private suggestions database, separate from curated data; configure distinct public submission and admin inbox credentials. |
+| [ ] | [ ] | With writes stopped, provision and verify the suggestion and rate-limit TTL indexes using a temporary setup credential; revoke it afterward. |
+| [ ] | [ ] | Verify database permissions, majority-acknowledged submission writes, TTL behavior and monitoring, concurrent rate limiting, backup retention, and recovery using isolated test data. |
+| [ ] | [ ] | Establish and verify the initial owner using the guarded bootstrap procedure; document secure recovery without overriding existing access decisions. |
+
+Development Clerk and Atlas were used for the limited owner/access checks
+recorded in [README](../README.md#development-verification-2026-11-18). That
+does not establish the suggestions database, all permissions, recovery, or
+production readiness. Suggestion setup and its empty-collection guard are
+documented in [README](../README.md#private-visitor-suggestions). No index
+setup or live suggestion writes have been authorized in this session.
+Track suggestions in [#56](https://github.com/broffis/clt-coffee-map/issues/56)
+and launch verification in [#57](https://github.com/broffis/clt-coffee-map/issues/57).
+
+## Clerk
+
+| Dev | Prod | Setup or verification |
+| --- | --- | --- |
+| [ ] | [ ] | Configure separate Clerk environments and server credentials, invite-only enrollment, email-code sign-in, and allowed admin origins. |
+| [ ] | [ ] | Verify email delivery, invitation restrictions, unapproved-user denial, application approval/revocation, and owner recovery; preserve the only owner. |
+| [ ] | [ ] | Verify live session revocation and timing, billing eligibility, usage limits, and cost controls before launch. |
+
+Development sign-in and invitation checks were partially exercised on
+2026-11-18; live revocation and recovery remain unverified. See
+[#93](https://github.com/broffis/clt-coffee-map/issues/93) and
+[ADR 0010](decisions/0010-email-code-admin-access.md). Never store credentials,
+codes, invitation URLs, or user identifiers in this checklist.
+
+## Tigris photo storage
+
+| Dev | Prod | Setup or verification |
+| --- | --- | --- |
+| [ ] | [ ] | Provision or verify isolated private upload/draft and public delivery buckets, with appropriately scoped credentials. |
+| [ ] | [ ] | Configure the admin server and public photo origin; verify upload, publication, public delivery, deletion/recovery, and Vercel image-processing runtime with test data. |
+| [ ] | [ ] | Establish media backups, cost/usage monitoring, and a reviewed cleanup procedure. |
+
+Authenticated read-only bucket checks succeeded for two existing buckets;
+environment isolation and write/copy/delete flows remain unverified. Do not
+assume those buckets are suitable for both environments. Track remaining work
+in [#108](https://github.com/broffis/clt-coffee-map/issues/108).
+
+## Vercel and publication
+
+| Dev | Prod | Setup or verification |
+| --- | --- | --- |
+| [ ] | [ ] | Configure separate public and admin projects/environments, domains, server-only secrets, and correct admin origin. |
+| [ ] | [ ] | Configure and verify the public regeneration hook and publication/cache freshness; keep public discovery statically hostable. |
+| [ ] | [ ] | Configure the suggestion HMAC secret and trusted proxy only after verifying Vercel's client-IP behavior; test failure modes and deployment boundaries. |
+| [ ] | [ ] | Verify deployment, published-only output, private-data isolation, monitoring, recovery, and critical browser/accessibility flows. |
+
+See [#96](https://github.com/broffis/clt-coffee-map/issues/96),
+[#57](https://github.com/broffis/clt-coffee-map/issues/57), and
+[ADR 0006](decisions/0006-vercel-prerendered-hosting.md).
+
+## Stadia Maps and GitHub
+
+| Dev | Prod | Setup or verification |
+| --- | --- | --- |
+| [ ] | [ ] | Verify Stadia eligibility, authentication/domain restrictions, tile style, attribution, usage limits, and fallback behavior. |
+| [ ] | [ ] | Verify GitHub CI, release App authentication, and required-check/review enforcement appropriate to the repository. |
+
+See [ADR 0005](decisions/0005-stadia-map-tiles.md) and
+[#50](https://github.com/broffis/clt-coffee-map/issues/50). Recheck pricing and
+discuss recurring costs before enabling paid services.
