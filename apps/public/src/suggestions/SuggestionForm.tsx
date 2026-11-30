@@ -3,7 +3,7 @@ import {
   type SuggestionInput,
   validateSuggestion,
 } from "@clt-coffee/suggestions";
-import { type FormEvent, useState } from "react";
+import { type FormEvent, useEffect, useRef, useState } from "react";
 
 export type SuggestionSubmission = SuggestionInput & {
   readonly company: string;
@@ -21,6 +21,15 @@ export function SuggestionForm({
   const [errors, setErrors] = useState<SuggestionErrors>({});
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
+  const formRef = useRef<HTMLFormElement>(null);
+
+  useEffect(() => {
+    if (Object.keys(errors).length > 0) {
+      formRef.current
+        ?.querySelector<HTMLElement>('[aria-invalid="true"]')
+        ?.focus();
+    }
+  }, [errors]);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -68,6 +77,7 @@ export function SuggestionForm({
       </p>
       <noscript>JavaScript is required to send a suggestion.</noscript>
       <form
+        ref={formRef}
         aria-label="Suggestion"
         className="suggestion-form"
         method="post"
@@ -118,7 +128,18 @@ export function SuggestionForm({
           {errors.email && <p id="suggestion-email-error">{errors.email}</p>}
 
           <label htmlFor="suggestion-address">Address (optional)</label>
-          <input id="suggestion-address" name="address" maxLength={300} />
+          <input
+            id="suggestion-address"
+            name="address"
+            maxLength={300}
+            aria-invalid={Boolean(errors.address)}
+            aria-describedby={
+              errors.address ? "suggestion-address-error" : undefined
+            }
+          />
+          {errors.address && (
+            <p id="suggestion-address-error">{errors.address}</p>
+          )}
           <label htmlFor="suggestion-link">HTTPS link (optional)</label>
           <input
             id="suggestion-link"

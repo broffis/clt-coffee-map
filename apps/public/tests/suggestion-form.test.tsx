@@ -28,6 +28,40 @@ describe("visitor suggestion form", () => {
     expect(submit).not.toHaveBeenCalled();
   });
 
+  it("focuses the first invalid field and associates its error", () => {
+    render(<SuggestionForm submit={vi.fn()} />);
+    fireEvent.submit(screen.getByRole("form", { name: /suggestion/i }));
+    const name = screen.getByLabelText(/shop name/i);
+    expect(name).toHaveFocus();
+    expect(name).toHaveAccessibleDescription(
+      "Enter a shop name of at most 120 characters.",
+    );
+
+    fireEvent.change(name, { target: { value: "Cafe One" } });
+    fireEvent.submit(screen.getByRole("form", { name: /suggestion/i }));
+    expect(screen.getByLabelText(/details/i)).toHaveFocus();
+  });
+
+  it("announces an invalid optional address", () => {
+    render(<SuggestionForm submit={vi.fn()} />);
+    fireEvent.change(screen.getByLabelText(/shop name/i), {
+      target: { value: "Cafe One" },
+    });
+    fireEvent.change(screen.getByLabelText(/details/i), {
+      target: { value: "A new cafe" },
+    });
+    fireEvent.change(screen.getByLabelText(/email/i), {
+      target: { value: "visitor@example.test" },
+    });
+    const address = screen.getByLabelText(/address/i);
+    fireEvent.change(address, { target: { value: "x".repeat(301) } });
+    fireEvent.submit(screen.getByRole("form", { name: /suggestion/i }));
+    expect(address).toHaveFocus();
+    expect(address).toHaveAccessibleDescription(
+      "Enter an address of at most 300 characters.",
+    );
+  });
+
   it("submits a suggestion and reports success only after confirmation", async () => {
     const submit = vi.fn(async () => ({ ok: true as const }));
     render(<SuggestionForm submit={submit} />);
