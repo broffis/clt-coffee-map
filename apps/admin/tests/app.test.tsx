@@ -5,6 +5,14 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { getRouter } from "../src/router";
 
 const session = vi.hoisted(() => ({ signedIn: false }));
+const inbox = vi.hoisted(() => ({
+  load: vi.fn(),
+  action: vi.fn(),
+}));
+vi.mock("../src/suggestions/suggestion-client", () => ({
+  loadSuggestionsRequest: inbox.load,
+  suggestionActionRequest: inbox.action,
+}));
 vi.mock("@clerk/tanstack-react-start", () => ({
   ClerkProvider: ({ children }: { children: ReactNode }) => children,
   Show: ({ when, children }: { when: string; children: ReactNode }) =>
@@ -40,6 +48,20 @@ describe("admin sign-in", () => {
     expect(
       screen.queryByRole("button", { name: "Check admin access" }),
     ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Load inbox" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("offers private inbox loading only after sign-in", async () => {
+    session.signedIn = true;
+    inbox.load.mockResolvedValue({ ok: true, suggestions: [] });
+    await renderAdmin();
+    fireEvent.click(await screen.findByRole("button", { name: "Load inbox" }));
+    expect(
+      await screen.findByText("No suggestions in the inbox."),
+    ).toBeVisible();
+    expect(inbox.load).toHaveBeenCalled();
   });
 
   it.each([
@@ -64,7 +86,9 @@ describe("admin sign-in", () => {
         screen.getByRole("button", { name: "Check admin access" }),
       );
 
-      expect(await screen.findByRole("status")).toHaveTextContent(text);
+      expect(
+        await screen.findByRole("status", { name: "Access check" }),
+      ).toHaveTextContent(text);
       expect(fetch).toHaveBeenCalledWith("/api/admin/access", {
         cache: "no-store",
         credentials: "same-origin",
@@ -105,9 +129,9 @@ describe("admin sign-in", () => {
       await screen.findByRole("button", { name: "Check admin access" }),
     );
 
-    expect(await screen.findByRole("status")).toHaveTextContent(
-      /access check failed/i,
-    );
+    expect(
+      await screen.findByRole("status", { name: "Access check" }),
+    ).toHaveTextContent(/access check failed/i);
     expect(
       screen.getByRole("button", { name: "Check admin access" }),
     ).toBeEnabled();
