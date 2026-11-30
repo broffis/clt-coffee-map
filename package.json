@@ -8,6 +8,7 @@
   },
   "scripts": {
     "admin:bootstrap-owner": "pnpm --filter @clt-coffee/admin bootstrap:owner",
+    "admin:setup-suggestion-indexes": "pnpm --filter @clt-coffee/admin setup:suggestion-indexes",
     "dev:public": "pnpm --filter @clt-coffee/public dev",
     "dev:admin": "pnpm --filter @clt-coffee/admin dev",
     "build": "pnpm -r run build",

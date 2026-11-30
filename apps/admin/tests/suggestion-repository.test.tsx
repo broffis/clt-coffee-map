@@ -1,8 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
-import {
-  createMongoSuggestionRepository,
-  ensureSuggestionIndex,
-} from "../src/suggestions/suggestion-repository";
+import { createMongoSuggestionRepository } from "../src/suggestions/suggestion-repository";
+import { ensureSuggestionIndex } from "../src/suggestions/suggestion-indexes";
 import { PersistenceError } from "../src/persistence/errors";
 
 const createdAt = new Date("2026-11-30T12:00:00Z");

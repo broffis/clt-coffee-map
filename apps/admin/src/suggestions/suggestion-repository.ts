@@ -68,17 +68,6 @@ function toRecord(document: SuggestionDocument): SuggestionRecord {
   };
 }
 
-export async function ensureSuggestionIndex(
-  collection: SuggestionCollection,
-): Promise<void> {
-  await run(() =>
-    collection.createIndex(
-      { expiresAt: 1 },
-      { expireAfterSeconds: 0, name: "suggestion-expiry" },
-    ),
-  );
-}
-
 export function createMongoSuggestionRepository(
   collection: SuggestionCollection,
 ): SuggestionRepository {
