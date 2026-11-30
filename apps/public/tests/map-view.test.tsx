@@ -17,6 +17,7 @@ const leafletMock = vi.hoisted(() => {
     }),
     getBounds: vi.fn(() => bounds),
     remove: vi.fn(),
+    invalidateSize: vi.fn(),
   };
   const markers: {
     remove: ReturnType<typeof vi.fn>;
@@ -28,6 +29,7 @@ const leafletMock = vi.hoisted(() => {
     setStyle: ReturnType<typeof vi.fn>;
     getElement: () => HTMLElement;
     openPopup: ReturnType<typeof vi.fn>;
+    closePopup: ReturnType<typeof vi.fn>;
   }[] = [];
   return {
     map,
@@ -47,6 +49,7 @@ const leafletMock = vi.hoisted(() => {
         setStyle: vi.fn(() => marker),
         getElement: vi.fn(() => element),
         openPopup: vi.fn(() => marker),
+        closePopup: vi.fn(() => marker),
       };
       markers.push(marker);
       return marker;
@@ -66,6 +69,7 @@ describe("MapView", () => {
     leafletMock.tileLayer.mockClear();
     leafletMock.circleMarker.mockClear();
     leafletMock.map.remove.mockClear();
+    leafletMock.map.invalidateSize.mockClear();
     leafletMock.markers.length = 0;
   });
 
@@ -169,6 +173,13 @@ describe("MapView", () => {
     const image = popup.querySelector("img");
     expect(image).toHaveAttribute("alt", "Coffee counter");
     expect(image).toHaveAttribute("srcset", locations[0]?.photo.srcSet);
+    if (image === null) {
+      throw new Error("Expected a popup image.");
+    }
+    fireEvent.error(image);
+    expect(image.getAttribute("src")).toContain("clt-coffee-map-logo");
+    expect(image).not.toHaveAttribute("srcset");
+    expect(image).toHaveAttribute("alt", "");
 
     if (marker === undefined) {
       throw new Error("Expected a map marker.");
@@ -200,9 +211,144 @@ describe("MapView", () => {
         />,
       );
     });
+
     expect(marker.remove).not.toHaveBeenCalled();
     expect(leafletMock.circleMarker).toHaveBeenCalledTimes(1);
   });
+
+  it("resizes the map when its panel becomes visible", async () => {
+    let onResize: (() => void) | undefined;
+    const observe = vi.fn();
+    const disconnect = vi.fn();
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        constructor(callback: () => void) {
+          onResize = callback;
+        }
+        observe = observe;
+        disconnect = disconnect;
+      },
+    );
+    try {
+      const { unmount } = render(
+        <MapView
+          locations={[]}
+          selectedShopId={null}
+          onSelectShop={vi.fn()}
+          onBoundsChange={vi.fn()}
+        />,
+      );
+      await waitFor(() => expect(observe).toHaveBeenCalledOnce());
+      onResize?.();
+      expect(leafletMock.map.invalidateSize).toHaveBeenCalled();
+      unmount();
+      expect(disconnect).toHaveBeenCalledOnce();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it.each(["Enter", " "])(
+    "moves keyboard focus to the opened marker's shop link with %j",
+    async (key) => {
+      const onSelectShop = vi.fn();
+      render(
+        <MapView
+          locations={[
+            {
+              id: "location-1",
+              shopId: "shop-1",
+              shopName: "Coffee shop",
+              neighborhoodId: null,
+              type: "cafe",
+              coordinates: [35, -80],
+              details: {},
+              photo: null,
+            },
+          ]}
+          selectedShopId={null}
+          onSelectShop={onSelectShop}
+          onBoundsChange={vi.fn()}
+        />,
+      );
+
+      await waitFor(() =>
+        expect(leafletMock.markers[0]?.bindPopup).toHaveBeenCalled(),
+      );
+      const marker = leafletMock.markers[0];
+      if (marker === undefined) {
+        throw new Error("Expected a map marker.");
+      }
+      const popup = marker.bindPopup.mock.calls[0]?.[0] as HTMLElement;
+      marker.openPopup.mockImplementation(() => document.body.append(popup));
+
+      try {
+        fireEvent.keyDown(marker.getElement(), { key });
+        expect(popup.querySelector("a")).toHaveFocus();
+        expect(onSelectShop).toHaveBeenCalledWith("shop-1");
+      } finally {
+        popup.remove();
+      }
+    },
+  );
+
+  it.each(["Escape", "Enter", " "])(
+    "returns focus to the marker when its popup is dismissed with %j",
+    async (key) => {
+      render(
+        <MapView
+          locations={[
+            {
+              id: "location-1",
+              shopId: "shop-1",
+              shopName: "Coffee shop",
+              neighborhoodId: null,
+              type: "cafe",
+              coordinates: [35, -80],
+              details: {},
+              photo: null,
+            },
+          ]}
+          selectedShopId={null}
+          onSelectShop={vi.fn()}
+          onBoundsChange={vi.fn()}
+        />,
+      );
+      await waitFor(() =>
+        expect(leafletMock.markers[0]?.bindPopup).toHaveBeenCalled(),
+      );
+      const marker = leafletMock.markers[0];
+      if (marker === undefined) {
+        throw new Error("Expected a map marker.");
+      }
+      const popup = marker.bindPopup.mock.calls[0]?.[0] as HTMLElement;
+      const wrapper = document.createElement("div");
+      wrapper.className = "leaflet-popup";
+      const close = document.createElement("a");
+      close.className = "leaflet-popup-close-button";
+      close.href = "#close";
+      wrapper.append(popup, close);
+      const element = marker.getElement();
+      document.body.append(element);
+      marker.openPopup.mockImplementation(() => document.body.append(wrapper));
+      marker.closePopup.mockImplementation(() => wrapper.remove());
+
+      try {
+        fireEvent.keyDown(element, { key: "Enter" });
+        const target = key === "Escape" ? popup.querySelector("a") : close;
+        if (target === null) {
+          throw new Error("Expected a popup link.");
+        }
+        fireEvent.keyDown(target, { key });
+        expect(marker.closePopup).toHaveBeenCalledOnce();
+        expect(element).toHaveFocus();
+      } finally {
+        wrapper.remove();
+        element.remove();
+      }
+    },
+  );
 
   it("shows the shop name when no photo is available", async () => {
     render(
@@ -230,7 +376,10 @@ describe("MapView", () => {
     const popup = leafletMock.markers[0]?.bindPopup.mock
       .calls[0]?.[0] as HTMLElement;
     expect(popup.textContent).toContain("Coffee shop");
-    expect(popup.querySelector("img")).toBeNull();
+    expect(popup.querySelector("img")).toHaveAttribute("alt", "");
+    expect(popup.querySelector("img")?.getAttribute("src")).toContain(
+      "clt-coffee-map-logo",
+    );
   });
 
   it("reconciles changed and removed locations and uses the latest selection callback", async () => {
