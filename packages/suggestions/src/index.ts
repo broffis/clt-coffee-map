@@ -6,6 +6,25 @@ export interface SuggestionInput {
   readonly link: string | null;
 }
 
+export interface SuggestionDocument extends SuggestionInput {
+  readonly _id: string;
+  readonly createdAt: Date;
+  readonly reviewedAt: Date | null;
+  readonly reviewedBy: string | null;
+  readonly retained: boolean;
+  readonly expiresAt?: Date;
+}
+
+export interface SuggestionRecord extends SuggestionInput {
+  readonly id: string;
+  readonly createdAt: string;
+  readonly reviewedAt: string | null;
+  readonly reviewedBy: string | null;
+  readonly retained: boolean;
+}
+
+export const SUGGESTION_RETENTION_MS = 30 * 24 * 60 * 60 * 1000;
+
 export type SuggestionErrors = Partial<
   Record<"form" | "name" | "details" | "email" | "address" | "link", string>
 >;
