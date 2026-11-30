@@ -183,12 +183,12 @@ Atlas-backed private admin inbox, per
 admin authorization and no email-service dependency. Confirm successful
 persistence before reporting submission success.
 
-Preserve the option for future age-based inbox cleanup, but do not enable
-automatic deletion without an agreed retention period, age reference, eligible
-review states, and deletion scope. In particular, do not assume unread entries
-may expire. Cleanup must not delete independently curated shop records.
-Document actual retention and privacy behavior before collecting submissions;
-automatic cleanup is not required at launch by this decision.
+The selected inbox policy makes unretained suggestions eligible for automatic
+deletion 30 days after submission, including unread entries. Administrators
+can retain or manually delete entries. MongoDB TTL deletion is asynchronous;
+cleanup must not delete independently curated shop records. This policy is
+not yet implemented or verified. Document actual retention and privacy
+behavior, including backups, before collecting submissions; see ADR 0009.
 
 Prerender useful public directory and shop-detail HTML and load the interactive
 map separately. Serve published-only public data without requiring a database
@@ -379,9 +379,8 @@ Boundary dataset selection, coverage/licensing review, and synchronization are
 deferred until geographic boundaries are needed. MVP neighborhood filtering
 uses curated labels; no boundary dataset has been approved for import.
 
-Automatic age-based suggestion deletion is a future option. Its retention
-period, eligible entries, deletion scope, and implementation are not selected;
-agree them before implementing or enabling cleanup.
+The selected suggestion retention policy and its remaining implementation
+and verification work are recorded in ADR 0009.
 
 Journal and expansion decisions, including the rating scale and next city, are
 deferred until those stages.

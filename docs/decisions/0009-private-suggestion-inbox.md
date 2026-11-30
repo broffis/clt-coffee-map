@@ -11,9 +11,8 @@ include contact information for follow-up and require administrator review;
 they are not published shop records. The project needs a reliable place to
 review suggestions without adding an email-delivery dependency initially.
 
-The project owner also wants the option to automatically delete entries
-after a certain age, but has not selected a retention period or deletion
-policy.
+The project owner wants automatic deletion of old entries with an option to
+retain individual submissions when needed.
 
 ## Decision
 
@@ -38,14 +37,12 @@ Review does not automatically publish a shop or correction. Curated updates
 follow the normal publication workflow in
 [ADR 0006](0006-vercel-prerendered-hosting.md).
 
-### Optional age-based cleanup
+### Age-based cleanup
 
-Preserve the ability to add automatic deletion of old inbox entries later.
-Use server-recorded creation and review timestamps to support a future
-policy, without assuming which timestamp will determine expiry.
+Use server-recorded creation and review timestamps. The selected initial
+expiration policy is described below.
 
-Automatic deletion is not enabled or required at launch by this decision.
-Before enabling it, explicitly agree:
+Before enabling automatic deletion, explicitly agree:
 
 - The retention period and whether age runs from submission, review, or
   another defined event.
@@ -63,9 +60,25 @@ every copy. Document the actual policy in the visitor-facing privacy notice
 before collecting submissions. Do not promise an exact deletion deadline
 without verifying the chosen mechanism.
 
-Detailed inbox UX, abuse controls, manual deletion, and launch retention
-disclosures remain implementation work. The optional automatic-cleanup
-policy needs an explicit decision before it is implemented or enabled.
+### Selected launch policy
+
+On 2026-11-30, the owner selected automatic deletion of inbox documents
+eligible 30 days after submission, including unread entries. Administrators
+can manually delete an entry or mark it retained to exempt it from automatic
+deletion. Removing retention after 30 days can make an entry eligible
+immediately. A MongoDB TTL index will remove eligible documents; deletion is
+asynchronous and can be delayed. Curated shops are independent and must not be
+deleted by inbox cleanup. Backups and logs may retain copies longer.
+
+The initial abuse controls are a shared server-side limit of five attempts per
+IP address per hour and a honeypot, without a CAPTCHA provider. A deployment
+must establish a trustworthy client IP and fail closed if identification or
+rate limiting is unavailable. Shared addresses can cause visitors to share a
+limit; distributed abuse remains possible.
+
+These choices are not yet implemented. TTL index provisioning and monitoring,
+rate-limit storage and deployment verification, detailed inbox UX, and
+visitor-facing privacy disclosures remain implementation work.
 
 ## Alternatives
 
@@ -88,9 +101,8 @@ private inbox as the review source.
   working server path, private storage, abuse protection, and authorized admin
   access.
 - Test successful persistence, visible failures, rejected invalid input,
-  unauthorized reads/actions, and separation from published output during
-  implementation. Test cleanup eligibility and preservation of shop records
-  if automatic cleanup is later selected.
+  unauthorized reads/actions, separation from published output, cleanup
+  eligibility, and preservation of shop records during implementation.
 - No inbox, submission data, deletion job, or external service has been
   provisioned by this documentation decision.
 
