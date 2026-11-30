@@ -40,7 +40,11 @@ describe("suggestion rate limiting and storage", () => {
       expect.arrayContaining([
         expect.objectContaining({ $set: expect.any(Object) }),
       ]),
-      { upsert: true, returnDocument: "after" },
+      {
+        upsert: true,
+        returnDocument: "after",
+        writeConcern: { w: "majority" },
+      },
     );
     const pipeline = rate.findOneAndUpdate.mock.calls[0]?.[1];
     expect(JSON.stringify(pipeline)).toContain('"$slice"');
@@ -81,7 +85,13 @@ describe("suggestion rate limiting and storage", () => {
     );
     expect(inbox.insertOne).not.toHaveBeenCalled();
     await storage.save(document);
-    expect(inbox.insertOne).toHaveBeenCalledWith(document);
+    expect(inbox.insertOne).toHaveBeenCalledWith(document, {
+      writeConcern: { w: "majority" },
+    });
+    inbox.insertOne.mockResolvedValueOnce({ acknowledged: false });
+    await expect(storage.save(document)).rejects.toBeInstanceOf(
+      SubmissionUnavailable,
+    );
   });
 });
 

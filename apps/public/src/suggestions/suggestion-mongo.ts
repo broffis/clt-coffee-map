@@ -22,13 +22,20 @@ export interface RateCollection {
   findOneAndUpdate(
     filter: Filter<RateDocument>,
     update: Document[],
-    options: { upsert: true; returnDocument: "after" },
+    options: {
+      upsert: true;
+      returnDocument: "after";
+      writeConcern: { w: "majority" };
+    },
   ): Promise<RateDocument | null>;
 }
 
 export interface InboxCollection {
   indexes(): Promise<IndexInfo[]>;
-  insertOne(document: SuggestionDocument): Promise<unknown>;
+  insertOne(
+    document: SuggestionDocument,
+    options: { writeConcern: { w: "majority" } },
+  ): Promise<{ acknowledged: boolean }>;
 }
 
 const WINDOW_MS = 60 * 60 * 1000;
@@ -122,7 +129,11 @@ export function createMongoSuggestionStorage(
             },
           },
         ];
-        const options = { upsert: true, returnDocument: "after" } as const;
+        const options = {
+          upsert: true,
+          returnDocument: "after",
+          writeConcern: { w: "majority" },
+        } as const;
         let result: RateDocument | null;
         try {
           result = await rate.findOneAndUpdate(filter, update, options);
@@ -148,7 +159,12 @@ export function createMongoSuggestionStorage(
     async save(document: SuggestionDocument): Promise<void> {
       await unavailableOnFailure(async () => {
         await checkIndex(inbox);
-        await inbox.insertOne(document);
+        const result = await inbox.insertOne(document, {
+          writeConcern: { w: "majority" },
+        });
+        if (!result.acknowledged) {
+          throw new SubmissionUnavailable();
+        }
       });
     },
   };
