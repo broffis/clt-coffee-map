@@ -11,7 +11,7 @@ interface IndexInfo {
   readonly hidden?: boolean;
 }
 
-interface RateDocument {
+export interface RateDocument {
   readonly _id: string;
   readonly attempts: Date[];
   readonly expiresAt: Date;
