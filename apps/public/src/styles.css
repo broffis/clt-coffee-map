@@ -117,6 +117,19 @@ input[type="checkbox"] {
   padding-bottom: var(--space-12);
 }
 
+.suggestion-panel {
+  margin-bottom: var(--space-6);
+  padding: var(--space-4);
+  background: var(--color-surface);
+  border: var(--border-default);
+  border-radius: var(--radius-panel);
+}
+
+.suggestion-panel summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
 .suggestion-form fieldset {
   display: grid;
   gap: var(--space-2);

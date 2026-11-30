@@ -37,13 +37,16 @@ describe("public application scaffold", () => {
     expect(
       screen.getByRole("heading", { name: "CLT Coffee Map" }),
     ).toBeVisible();
-    expect(screen.getByRole("status")).toBeVisible();
-    expect(screen.getByRole("status")).toHaveTextContent(
-      /directory is temporarily unavailable/i,
-    );
+    expect(
+      screen.getByText(/directory is temporarily unavailable/i),
+    ).toHaveAttribute("role", "status");
     expect(
       screen.queryByRole("button", { name: /sign in/i }),
     ).not.toBeInTheDocument();
+    fireEvent.click(
+      screen.getByText("Suggest a shop or correction", { selector: "summary" }),
+    );
+    expect(screen.getByRole("form", { name: "Suggestion" })).toBeVisible();
   });
 
   it("renders an empty directory", () => {
@@ -52,6 +55,10 @@ describe("public application scaffold", () => {
     });
 
     expect(screen.getByText(/No published coffee shops/)).toBeVisible();
+    fireEvent.click(
+      screen.getByText("Suggest a shop or correction", { selector: "summary" }),
+    );
+    expect(screen.getByRole("form", { name: "Suggestion" })).toBeVisible();
   });
 
   it("renders published shops from the public projection", () => {
@@ -76,6 +83,10 @@ describe("public application scaffold", () => {
       screen.getByRole("link", { name: "Published shop" }),
     ).toHaveAttribute("href", "/shops/shop-1");
     expect(screen.getByText("(1 location)")).toBeVisible();
+    fireEvent.click(
+      screen.getByText("Suggest a shop or correction", { selector: "summary" }),
+    );
+    expect(screen.getByRole("form", { name: "Suggestion" })).toBeVisible();
   });
 
   it("renders a published shop detail page", () => {

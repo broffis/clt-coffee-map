@@ -54,7 +54,7 @@ export function SuggestionForm({
 
   return (
     <section aria-labelledby="suggestion-heading">
-      <h1 id="suggestion-heading">Suggest a shop or correction</h1>
+      <h2 id="suggestion-heading">Suggest a shop or correction</h2>
       <p>
         Suggestions are private and reviewed by an administrator. They are not
         published automatically. Your email may be used to follow up.
