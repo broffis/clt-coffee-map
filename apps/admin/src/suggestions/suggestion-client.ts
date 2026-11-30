@@ -56,9 +56,11 @@ function isRecord(value: unknown): value is SuggestionRecord {
   );
 }
 
-export async function loadSuggestionsRequest(): Promise<SuggestionLoadOutcome> {
+export async function loadSuggestionsRequest(
+  request: typeof fetch = fetch,
+): Promise<SuggestionLoadOutcome> {
   try {
-    const response = await fetch("/api/admin/suggestions", {
+    const response = await request("/api/admin/suggestions", {
       cache: "no-store",
       credentials: "same-origin",
     });
@@ -81,9 +83,10 @@ export async function loadSuggestionsRequest(): Promise<SuggestionLoadOutcome> {
 
 export async function suggestionActionRequest(
   action: SuggestionAction,
+  request: typeof fetch = fetch,
 ): Promise<SuggestionActionOutcome> {
   try {
-    const response = await fetch("/api/admin/suggestions", {
+    const response = await request("/api/admin/suggestions", {
       method: "POST",
       cache: "no-store",
       credentials: "same-origin",

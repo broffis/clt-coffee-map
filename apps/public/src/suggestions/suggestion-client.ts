@@ -2,9 +2,10 @@ import type { SubmissionOutcome, SuggestionSubmission } from "./SuggestionForm";
 
 export async function submitSuggestionRequest(
   input: SuggestionSubmission,
+  request: typeof fetch = fetch,
 ): Promise<SubmissionOutcome> {
   try {
-    const response = await fetch("/api/suggestions", {
+    const response = await request("/api/suggestions", {
       method: "POST",
       credentials: "omit",
       cache: "no-store",

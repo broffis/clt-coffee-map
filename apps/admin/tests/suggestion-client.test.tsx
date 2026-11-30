@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   loadSuggestionsRequest,
   suggestionActionRequest,
@@ -17,13 +17,10 @@ const record = {
   retained: false,
 };
 
-afterEach(() => vi.unstubAllGlobals());
-
 describe("private suggestion client", () => {
   it("loads private records without shared caching", async () => {
     const fetch = vi.fn(async () => Response.json({ suggestions: [record] }));
-    vi.stubGlobal("fetch", fetch);
-    expect(await loadSuggestionsRequest()).toEqual({
+    expect(await loadSuggestionsRequest(fetch)).toEqual({
       ok: true,
       suggestions: [record],
     });
@@ -32,15 +29,14 @@ describe("private suggestion client", () => {
       credentials: "same-origin",
     });
     fetch.mockResolvedValueOnce(Response.json({ suggestions: [{}] }));
-    expect(await loadSuggestionsRequest()).toMatchObject({ ok: false });
+    expect(await loadSuggestionsRequest(fetch)).toMatchObject({ ok: false });
   });
 
   it("requires a confirmed action and reports authorization and network errors", async () => {
     const fetch = vi.fn();
-    vi.stubGlobal("fetch", fetch);
     fetch.mockResolvedValueOnce(Response.json({ ok: true }));
     expect(
-      await suggestionActionRequest({ id: "s1", action: "delete" }),
+      await suggestionActionRequest({ id: "s1", action: "delete" }, fetch),
     ).toEqual({ ok: true });
     expect(fetch).toHaveBeenCalledWith(
       "/api/admin/suggestions",
@@ -56,16 +52,16 @@ describe("private suggestion client", () => {
       [503, /could not/i],
     ] as const) {
       fetch.mockResolvedValueOnce(new Response(null, { status }));
-      expect(await loadSuggestionsRequest()).toMatchObject({
+      expect(await loadSuggestionsRequest(fetch)).toMatchObject({
         ok: false,
         message: expect.stringMatching(message),
       });
     }
     fetch.mockResolvedValueOnce(Response.json({ ok: false }));
     expect(
-      await suggestionActionRequest({ id: "s1", action: "review" }),
+      await suggestionActionRequest({ id: "s1", action: "review" }, fetch),
     ).toMatchObject({ ok: false });
     fetch.mockRejectedValueOnce(new Error("network"));
-    expect(await loadSuggestionsRequest()).toMatchObject({ ok: false });
+    expect(await loadSuggestionsRequest(fetch)).toMatchObject({ ok: false });
   });
 });
