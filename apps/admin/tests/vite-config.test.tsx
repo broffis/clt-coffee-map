@@ -52,6 +52,7 @@ it("loads local editor database and location settings without overriding process
     DEFAULT_REGION_ID: "region-1",
     DEFAULT_CITY_ID: "city-1",
   });
+
   if (typeof config !== "function") {
     throw new Error("Expected an admin Vite configuration function.");
   }
@@ -66,4 +67,24 @@ it("loads local editor database and location settings without overriding process
   expect(process.env.MONGODB_WRITE_DB_NAME).toBe("existing-database");
   expect(process.env.DEFAULT_REGION_ID).toBe("region-1");
   expect(process.env.DEFAULT_CITY_ID).toBe("city-1");
+});
+
+it("loads the separate suggestion inbox database settings", () => {
+  vi.stubEnv("SUGGESTIONS_MONGODB_URI", undefined);
+  vi.stubEnv("SUGGESTIONS_MONGODB_DB_NAME", undefined);
+  loadEnv.mockReturnValue({
+    SUGGESTIONS_MONGODB_URI: "mongodb://local.test",
+    SUGGESTIONS_MONGODB_DB_NAME: "inbox",
+  });
+  if (typeof config !== "function") {
+    throw new Error("Expected an admin Vite configuration function.");
+  }
+  config({
+    mode: "test",
+    command: "serve",
+    isSsrBuild: false,
+    isPreview: false,
+  });
+  expect(process.env.SUGGESTIONS_MONGODB_URI).toBe("mongodb://local.test");
+  expect(process.env.SUGGESTIONS_MONGODB_DB_NAME).toBe("inbox");
 });
