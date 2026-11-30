@@ -10,7 +10,7 @@ export default defineConfig({
     },
     coverage: {
       provider: "v8",
-      include: ["apps/*/src/**/*.{ts,tsx}"],
+      include: ["apps/*/src/**/*.{ts,tsx}", "packages/*/src/**/*.{ts,tsx}"],
       exclude: ["**/routeTree.gen.ts", "**/*.d.ts"],
       reporter: ["text", "lcov", "json-summary"],
       thresholds: {
