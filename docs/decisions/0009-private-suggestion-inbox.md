@@ -76,9 +76,10 @@ must establish a trustworthy client IP and fail closed if identification or
 rate limiting is unavailable. Shared addresses can cause visitors to share a
 limit; distributed abuse remains possible.
 
-These choices are not yet implemented. TTL index provisioning and monitoring,
-rate-limit storage and deployment verification, detailed inbox UX, and
-visitor-facing privacy disclosures remain implementation work.
+The application implements these controls and a guarded index-setup command.
+Real Atlas TTL behavior, concurrent rate limiting, deployment proxy trust,
+permissions, monitoring, and accessibility still require verification before
+collecting submissions. Indexes are not provisioned automatically.
 
 ## Alternatives
 
@@ -103,8 +104,7 @@ private inbox as the review source.
 - Test successful persistence, visible failures, rejected invalid input,
   unauthorized reads/actions, separation from published output, cleanup
   eligibility, and preservation of shop records during implementation.
-- No inbox, submission data, deletion job, or external service has been
-  provisioned by this documentation decision.
+- No inbox data, TTL indexes, or external service is provisioned automatically.
 
 ## References
 
