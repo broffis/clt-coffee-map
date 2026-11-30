@@ -66,9 +66,12 @@ export function SuggestionForm({
         be delayed. To limit abuse, a keyed representation of your network
         address is temporarily stored; infrastructure providers may keep logs.
       </p>
+      <noscript>JavaScript is required to send a suggestion.</noscript>
       <form
         aria-label="Suggestion"
         className="suggestion-form"
+        method="post"
+        action="/api/suggestions"
         noValidate
         onSubmit={handleSubmit}
       >

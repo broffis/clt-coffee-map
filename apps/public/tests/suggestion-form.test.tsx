@@ -8,6 +8,14 @@ describe("visitor suggestion form", () => {
     render(<SuggestionForm submit={submit} />);
 
     expect(screen.getByText(/eligible for deletion 30 days/i)).toBeVisible();
+    expect(screen.getByRole("form", { name: /suggestion/i })).toHaveAttribute(
+      "method",
+      "post",
+    );
+    expect(screen.getByRole("form", { name: /suggestion/i })).toHaveAttribute(
+      "action",
+      "/api/suggestions",
+    );
     fireEvent.submit(screen.getByRole("form", { name: /suggestion/i }));
     expect(screen.getByText(/enter a shop name/i)).toBeVisible();
     expect(screen.getByText(/enter details/i)).toBeVisible();
