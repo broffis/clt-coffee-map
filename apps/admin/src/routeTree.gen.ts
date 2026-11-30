@@ -16,6 +16,7 @@ import { Route as ApiAdminLocationsRouteImport } from './routes/api.admin.locati
 import { Route as ApiAdminPhotosRouteImport } from './routes/api.admin.photos'
 import { Route as ApiAdminPublicationRouteImport } from './routes/api.admin.publication'
 import { Route as ApiAdminShopsRouteImport } from './routes/api.admin.shops'
+import { Route as ApiAdminSuggestionsRouteImport } from './routes/api.admin.suggestions'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -52,6 +53,11 @@ const ApiAdminShopsRoute = ApiAdminShopsRouteImport.update({
   path: '/api/admin/shops',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiAdminSuggestionsRoute = ApiAdminSuggestionsRouteImport.update({
+  id: '/api/admin/suggestions',
+  path: '/api/admin/suggestions',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -61,6 +67,7 @@ export interface FileRoutesByFullPath {
   '/api/admin/photos': typeof ApiAdminPhotosRoute
   '/api/admin/publication': typeof ApiAdminPublicationRoute
   '/api/admin/shops': typeof ApiAdminShopsRoute
+  '/api/admin/suggestions': typeof ApiAdminSuggestionsRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -70,6 +77,7 @@ export interface FileRoutesByTo {
   '/api/admin/photos': typeof ApiAdminPhotosRoute
   '/api/admin/publication': typeof ApiAdminPublicationRoute
   '/api/admin/shops': typeof ApiAdminShopsRoute
+  '/api/admin/suggestions': typeof ApiAdminSuggestionsRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -80,6 +88,7 @@ export interface FileRoutesById {
   '/api/admin/photos': typeof ApiAdminPhotosRoute
   '/api/admin/publication': typeof ApiAdminPublicationRoute
   '/api/admin/shops': typeof ApiAdminShopsRoute
+  '/api/admin/suggestions': typeof ApiAdminSuggestionsRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -91,6 +100,7 @@ export interface FileRouteTypes {
     | '/api/admin/photos'
     | '/api/admin/publication'
     | '/api/admin/shops'
+    | '/api/admin/suggestions'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -100,6 +110,7 @@ export interface FileRouteTypes {
     | '/api/admin/photos'
     | '/api/admin/publication'
     | '/api/admin/shops'
+    | '/api/admin/suggestions'
   id:
     | '__root__'
     | '/'
@@ -109,6 +120,7 @@ export interface FileRouteTypes {
     | '/api/admin/photos'
     | '/api/admin/publication'
     | '/api/admin/shops'
+    | '/api/admin/suggestions'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -119,6 +131,7 @@ export interface RootRouteChildren {
   ApiAdminPhotosRoute: typeof ApiAdminPhotosRoute
   ApiAdminPublicationRoute: typeof ApiAdminPublicationRoute
   ApiAdminShopsRoute: typeof ApiAdminShopsRoute
+  ApiAdminSuggestionsRoute: typeof ApiAdminSuggestionsRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -172,6 +185,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiAdminShopsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/admin/suggestions': {
+      id: '/api/admin/suggestions'
+      path: '/api/admin/suggestions'
+      fullPath: '/api/admin/suggestions'
+      preLoaderRoute: typeof ApiAdminSuggestionsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -183,6 +203,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiAdminPhotosRoute: ApiAdminPhotosRoute,
   ApiAdminPublicationRoute: ApiAdminPublicationRoute,
   ApiAdminShopsRoute: ApiAdminShopsRoute,
+  ApiAdminSuggestionsRoute: ApiAdminSuggestionsRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
