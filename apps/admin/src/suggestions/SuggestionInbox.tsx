@@ -1,5 +1,5 @@
 import type { SuggestionRecord } from "@clt-coffee/suggestions";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type {
   SuggestionAction,
   SuggestionActionOutcome,
@@ -21,6 +21,23 @@ export function SuggestionInbox({
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [confirmId, setConfirmId] = useState<string | null>(null);
+  const loadButton = useRef<HTMLButtonElement>(null);
+  const confirmButton = useRef<HTMLButtonElement>(null);
+  const returnFocus = useRef<HTMLButtonElement | null>(null);
+
+  useEffect(() => {
+    if (busy) return;
+    if (confirmId !== null) {
+      confirmButton.current?.focus();
+    } else if (returnFocus.current !== null) {
+      if (returnFocus.current.isConnected) {
+        returnFocus.current.focus();
+      } else {
+        loadButton.current?.focus();
+      }
+      returnFocus.current = null;
+    }
+  }, [busy, confirmId]);
 
   async function refresh() {
     setBusy(true);
@@ -80,7 +97,7 @@ export function SuggestionInbox({
         submission. Removing retention can make an older entry eligible
         immediately.
       </p>
-      <button type="button" onClick={refresh} disabled={busy}>
+      <button ref={loadButton} type="button" onClick={refresh} disabled={busy}>
         {busy ? "Working..." : "Load inbox"}
       </button>
       <p role="status">{message}</p>
@@ -123,10 +140,22 @@ export function SuggestionInbox({
           >
             {record.retained ? "Remove retention" : "Retain"}
           </button>
-          {confirmId === record.id ? (
+          <button
+            type="button"
+            disabled={busy}
+            hidden={confirmId === record.id}
+            onClick={(event) => {
+              returnFocus.current = event.currentTarget;
+              setConfirmId(record.id);
+            }}
+          >
+            Delete
+          </button>
+          {confirmId === record.id && (
             <div>
               <p>Permanently delete this suggestion?</p>
               <button
+                ref={confirmButton}
                 type="button"
                 disabled={busy}
                 onClick={() => perform({ id: record.id, action: "delete" })}
@@ -141,14 +170,6 @@ export function SuggestionInbox({
                 Cancel
               </button>
             </div>
-          ) : (
-            <button
-              type="button"
-              disabled={busy}
-              onClick={() => setConfirmId(record.id)}
-            >
-              Delete
-            </button>
           )}
         </article>
       ))}

@@ -74,5 +74,37 @@ describe("private suggestion inbox", () => {
     expect(await screen.findByText("Delete failed.")).toBeVisible();
     expect(action).toHaveBeenCalledWith({ id: "s1", action: "delete" });
     expect(screen.getByText("Cafe One")).toBeVisible();
+    expect(screen.getByRole("button", { name: /^delete$/i })).toHaveFocus();
+  });
+
+  it("keeps keyboard focus in the delete confirmation and restores it on cancel", async () => {
+    const load = vi.fn(async () => ({
+      ok: true as const,
+      suggestions: [record],
+    }));
+    render(<SuggestionInbox load={load} action={vi.fn()} />);
+    fireEvent.click(screen.getByRole("button", { name: /load inbox/i }));
+    await screen.findByText("Cafe One");
+    fireEvent.click(screen.getByRole("button", { name: /^delete$/i }));
+    expect(
+      screen.getByRole("button", { name: /confirm delete/i }),
+    ).toHaveFocus();
+    fireEvent.click(screen.getByRole("button", { name: /^cancel$/i }));
+    expect(screen.getByRole("button", { name: /^delete$/i })).toHaveFocus();
+  });
+
+  it("returns focus to the inbox control after a confirmed deletion", async () => {
+    const load = vi
+      .fn()
+      .mockResolvedValueOnce({ ok: true, suggestions: [record] })
+      .mockResolvedValueOnce({ ok: true, suggestions: [] });
+    const action = vi.fn(async () => ({ ok: true as const }));
+    render(<SuggestionInbox load={load} action={action} />);
+    fireEvent.click(screen.getByRole("button", { name: /load inbox/i }));
+    await screen.findByText("Cafe One");
+    fireEvent.click(screen.getByRole("button", { name: /^delete$/i }));
+    fireEvent.click(screen.getByRole("button", { name: /confirm delete/i }));
+    await screen.findByText(/action saved/i);
+    expect(screen.getByRole("button", { name: /load inbox/i })).toHaveFocus();
   });
 });
