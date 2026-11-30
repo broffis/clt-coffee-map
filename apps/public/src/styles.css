@@ -56,13 +56,15 @@ a:hover {
 
 button,
 input,
-select {
+select,
+textarea {
   font: inherit;
 }
 
 button,
 select,
-input:not([type="checkbox"]) {
+input:not([type="checkbox"]),
+textarea {
   border: var(--border-default);
   border-radius: var(--radius-control);
   padding: 0.65rem var(--space-3);
@@ -113,6 +115,33 @@ input[type="checkbox"] {
 
 .site-main {
   padding-bottom: var(--space-12);
+}
+
+.suggestion-form fieldset {
+  display: grid;
+  gap: var(--space-2);
+  max-width: 40rem;
+  padding: 0;
+  border: 0;
+}
+
+.suggestion-form textarea {
+  min-height: 8rem;
+  resize: vertical;
+}
+
+.suggestion-form button {
+  justify-self: start;
+  margin-top: var(--space-4);
+}
+
+.suggestion-form [aria-invalid="true"] {
+  border-color: #9c2828;
+}
+
+.suggestion-honeypot {
+  position: absolute;
+  left: -10000px;
 }
 
 .filter-panel,
