@@ -19,17 +19,19 @@ visitor contact details into development.
 | --- | --- | --- |
 | [ ] | [ ] | Choose and verify environment isolation, tier, network access, costs, and backup/restore strategy. |
 | [ ] | [ ] | Provision or verify curated shop/location and access/audit data stores; configure separate least-privilege public read, admin access-read, and editor-write credentials. |
-| [ ] | [ ] | Provision a private suggestions database, separate from curated data; configure distinct public submission and admin inbox credentials. |
-| [ ] | [ ] | With writes stopped, provision and verify the suggestion and rate-limit TTL indexes using a temporary setup credential; revoke it afterward. |
+| [x] | [ ] | Provision a private suggestions database, separate from curated data; configure distinct public submission and admin inbox credentials. |
+| [x] | [ ] | With writes stopped, provision and verify the suggestion and rate-limit TTL indexes using a temporary setup credential; revoke it afterward. |
 | [ ] | [ ] | Verify database permissions, majority-acknowledged submission writes, TTL behavior and monitoring, concurrent rate limiting, backup retention, and recovery using isolated test data. |
 | [ ] | [ ] | Establish and verify the initial owner using the guarded bootstrap procedure; document secure recovery without overriding existing access decisions. |
 
 Development Clerk and Atlas were used for the limited owner/access checks
-recorded in [README](../README.md#development-verification-2026-11-18). That
-does not establish the suggestions database, all permissions, recovery, or
-production readiness. Suggestion setup and its empty-collection guard are
-documented in [README](../README.md#private-visitor-suggestions). No index
-setup or live suggestion writes have been authorized in this session.
+recorded in [README](../README.md#development-verification-2026-11-18).
+Development suggestion roles, index definitions, synthetic writes, concurrent
+rate limiting, and rate-record TTL deletion were also checked; broader permission,
+backup, recovery, and deployment verification remain outstanding. A separate
+unintended empty development database requires review before cleanup.
+Suggestion setup and its empty-collection guard are documented in
+[README](../README.md#private-visitor-suggestions).
 Track suggestions in [#56](https://github.com/broffis/clt-coffee-map/issues/56)
 and launch verification in [#57](https://github.com/broffis/clt-coffee-map/issues/57).
 
