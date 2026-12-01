@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as ApiShopsRouteImport } from './routes/api.shops'
+import { Route as ApiSuggestionsRouteImport } from './routes/api.suggestions'
 import { Route as ShopsShopIdRouteImport } from './routes/shops/$shopId'
 
 const IndexRoute = IndexRouteImport.update({
@@ -23,6 +24,11 @@ const ApiShopsRoute = ApiShopsRouteImport.update({
   path: '/api/shops',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiSuggestionsRoute = ApiSuggestionsRouteImport.update({
+  id: '/api/suggestions',
+  path: '/api/suggestions',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ShopsShopIdRoute = ShopsShopIdRouteImport.update({
   id: '/shops/$shopId',
   path: '/shops/$shopId',
@@ -32,30 +38,34 @@ const ShopsShopIdRoute = ShopsShopIdRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/api/shops': typeof ApiShopsRoute
+  '/api/suggestions': typeof ApiSuggestionsRoute
   '/shops/$shopId': typeof ShopsShopIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/api/shops': typeof ApiShopsRoute
+  '/api/suggestions': typeof ApiSuggestionsRoute
   '/shops/$shopId': typeof ShopsShopIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/api/shops': typeof ApiShopsRoute
+  '/api/suggestions': typeof ApiSuggestionsRoute
   '/shops/$shopId': typeof ShopsShopIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/api/shops' | '/shops/$shopId'
+  fullPaths: '/' | '/api/shops' | '/api/suggestions' | '/shops/$shopId'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/api/shops' | '/shops/$shopId'
-  id: '__root__' | '/' | '/api/shops' | '/shops/$shopId'
+  to: '/' | '/api/shops' | '/api/suggestions' | '/shops/$shopId'
+  id: '__root__' | '/' | '/api/shops' | '/api/suggestions' | '/shops/$shopId'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   ApiShopsRoute: typeof ApiShopsRoute
+  ApiSuggestionsRoute: typeof ApiSuggestionsRoute
   ShopsShopIdRoute: typeof ShopsShopIdRoute
 }
 
@@ -75,6 +85,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiShopsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/suggestions': {
+      id: '/api/suggestions'
+      path: '/api/suggestions'
+      fullPath: '/api/suggestions'
+      preLoaderRoute: typeof ApiSuggestionsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/shops/$shopId': {
       id: '/shops/$shopId'
       path: '/shops/$shopId'
@@ -88,6 +105,7 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   ApiShopsRoute: ApiShopsRoute,
+  ApiSuggestionsRoute: ApiSuggestionsRoute,
   ShopsShopIdRoute: ShopsShopIdRoute,
 }
 export const routeTree = rootRouteImport

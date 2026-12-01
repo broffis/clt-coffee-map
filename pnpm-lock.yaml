@@ -220,6 +220,9 @@ importers:
       '@clerk/tanstack-react-start':
         specifier: 1.7.13
         version: 1.7.13(@tanstack/react-router@1.170.46(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@tanstack/react-start@1.169.5(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(rolldown@1.2.18)(vite@8.3.7(@types/node@26.6.11)(jiti@2.7.0)))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@clt-coffee/suggestions':
+        specifier: workspace:*
+        version: link:../../packages/suggestions
       '@tanstack/react-form':
         specifier: 1.33.5
         version: 1.33.5(@tanstack/react-start@1.169.5(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(rolldown@1.2.18)(vite@8.3.7(@types/node@26.6.11)(jiti@2.7.0)))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -244,6 +247,9 @@ importers:
 
   apps/public:
     dependencies:
+      '@clt-coffee/suggestions':
+        specifier: workspace:*
+        version: link:../../packages/suggestions
       '@tanstack/react-router':
         specifier: 1.170.46
         version: 1.170.46(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -266,6 +272,8 @@ importers:
       '@types/leaflet':
         specifier: ^1.9.22
         version: 1.9.22
+
+  packages/suggestions: {}
 
 packages:
 

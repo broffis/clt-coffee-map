@@ -11,6 +11,11 @@ import { saveLocationDraftRequest } from "../editor/location-draft-client";
 import { uploadPhotoRequest } from "../editor/photo-upload-client";
 import { updateLocationPublication } from "../editor/publication-client";
 import { saveShopDraftRequest } from "../editor/shop-draft-client";
+import { SuggestionInbox } from "../suggestions/SuggestionInbox";
+import {
+  loadSuggestionsRequest,
+  suggestionActionRequest,
+} from "../suggestions/suggestion-client";
 
 export const Route = createFileRoute("/")({
   component: Home,
@@ -69,7 +74,15 @@ export function Home() {
         <button type="button" onClick={checkAccess} disabled={checking}>
           {checking ? "Checking access..." : "Check admin access"}
         </button>
-        {message !== null && <p role="status">{message}</p>}
+        {message !== null && (
+          <p role="status" aria-label="Access check">
+            {message}
+          </p>
+        )}
+        <SuggestionInbox
+          load={loadSuggestionsRequest}
+          action={suggestionActionRequest}
+        />
         <h2>Shops and locations</h2>
         <p>Saving creates or updates unpublished drafts only.</p>
         <EditorWorkspace

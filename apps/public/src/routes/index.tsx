@@ -17,6 +17,8 @@ import {
   loadPublicShops,
   type PublicHomeData,
 } from "../public-data/public-home";
+import { SuggestionForm } from "../suggestions/SuggestionForm";
+import { submitSuggestionRequest } from "../suggestions/suggestion-client";
 
 export const Route = createFileRoute("/")({
   loader: () => loadPublicShops(),
@@ -64,6 +66,7 @@ export function Directory({ data }: { data: PublicHomeData }) {
           <p role="status">
             The directory is temporarily unavailable. Please try again later.
           </p>
+          <SuggestionPanel />
         </div>
       </main>
     );
@@ -78,6 +81,7 @@ export function Directory({ data }: { data: PublicHomeData }) {
         </header>
         <div className="site-main">
           <p>No published coffee shops are available yet.</p>
+          <SuggestionPanel />
         </div>
       </main>
     );
@@ -91,6 +95,7 @@ export function Directory({ data }: { data: PublicHomeData }) {
         <p>Discover local coffee shops without creating an account.</p>
       </header>
       <div className="site-main">
+        <SuggestionPanel />
         <section className="filter-panel" aria-labelledby="filters-heading">
           <div className="filter-heading">
             <h2 id="filters-heading">Find a coffee shop</h2>
@@ -217,6 +222,15 @@ export function Directory({ data }: { data: PublicHomeData }) {
         </section>
       </div>
     </main>
+  );
+}
+
+function SuggestionPanel() {
+  return (
+    <details className="suggestion-panel">
+      <summary>Suggest a shop or correction</summary>
+      <SuggestionForm submit={submitSuggestionRequest} />
+    </details>
   );
 }
 

@@ -5,7 +5,14 @@ import { discoveryPreview } from "./preview/vite-preview.ts";
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), "");
-  for (const name of ["MONGODB_URI", "MONGODB_DB_NAME"]) {
+  for (const name of [
+    "MONGODB_URI",
+    "MONGODB_DB_NAME",
+    "SUGGESTIONS_MONGODB_URI",
+    "SUGGESTIONS_MONGODB_DB_NAME",
+    "SUGGESTIONS_RATE_LIMIT_SECRET",
+    "SUGGESTIONS_TRUSTED_PROXY",
+  ]) {
     if (env[name] !== undefined) {
       process.env[name] ??= env[name];
     }

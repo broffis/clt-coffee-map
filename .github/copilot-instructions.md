@@ -94,10 +94,11 @@ Store suggestions separately in Atlas for a private admin inbox, per
 [ADR 0009](../docs/decisions/0009-private-suggestion-inbox.md). Require explicit
 admin authorization for inbox access and review; no email notifications
 initially. Report submission success only after persistence. Keep submissions
-out of prerendered output and shared caches. Age-based automatic cleanup is
-an optional future capability, not enabled by default: agree the retention
-period, age reference, eligible review states, and deletion scope first.
-Never let inbox cleanup delete independently curated shop records.
+out of prerendered output and shared caches. The selected policy makes
+unretained inbox entries eligible for MongoDB TTL deletion 30 days after
+submission, including unread entries; admins can retain or manually delete
+them. This is not yet implemented. Never let inbox cleanup delete
+independently curated shop records.
 
 Shop records belong in MongoDB Atlas, selected in
 [ADR 0001](../docs/decisions/0001-mongodb-atlas.md). Store photos in Tigris

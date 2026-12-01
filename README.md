@@ -1,10 +1,14 @@
 # CLT Coffee Map
 
 Charlotte-first coffee discovery, built with separate public and admin
-applications. This is a development scaffold, not a working shop directory or
-an authenticated editor. Product scope is in [ROADMAP.md](ROADMAP.md), accepted
+applications. This is still under development and is not production-verified.
+Product scope is in [ROADMAP.md](ROADMAP.md), accepted
 choices are in [the ADRs](docs/decisions/), and contribution requirements are in
 [CONTRIBUTING.md](.github/CONTRIBUTING.md).
+
+See the [service provisioning checklist](docs/service-provisioning.md) for
+remaining development and production setup across Atlas, Clerk, storage, and
+hosting. The GitHub Project remains the work-status tracker.
 
 ## Getting started
 
@@ -45,24 +49,21 @@ dependencies have caused this locally.
 ## Workspace and boundaries
 
 - `apps/public`: TanStack Start public app. The homepage is prerendered.
-- `apps/admin`: independent TanStack Start app with Clerk sign-in and a
-  server-authorized access-check endpoint. Shop editing and TanStack Form
-  integration are not implemented.
+- `apps/admin`: independent TanStack Start app with Clerk sign-in, server
+  authorization, shop editing, and a private suggestion inbox.
+- `packages/suggestions`: shared submission validation and private inbox types.
 - `static`: existing public assets, served by the public app; the original logo
   remains at `static/images/logos/CLTCOFFEE.png`.
 - `tests/setup.ts`: isolated DOM test setup, including cleanup and a jsdom
   scroll stub. Tests use memory routing and do not load either app's Vite
   configuration or require live services.
 
-Each app owns its router types and TypeScript project. There is no shared
-application package until something actually needs sharing. Tool configuration
-and testing dependencies live at the workspace root.
+Each app owns its router types and TypeScript project. Tool configuration and
+testing dependencies live at the workspace root.
 
-The admin homepage exposes no private shop records or editing operations.
-The access-check endpoint enforces the server session and current application
-permissions; a `noindex` directive or client-side sign-in component is not an
-authorization boundary. Every future private operation must enforce those
-checks independently.
+Admin endpoints enforce the server session and current application permissions;
+a `noindex` directive or client-side sign-in component is not an authorization
+boundary. Every private operation must enforce those checks independently.
 
 ## Local checks
 
@@ -92,6 +93,82 @@ edit them by hand. Biome ignores generated trees and the package-manager lockfil
 Biome currently formats/lints source and configuration, not Markdown or assets.
 The app-specific Release Please manifests are excluded from formatting because
 they are generated; Biome still lints them.
+
+## Private visitor suggestions
+
+The public homepage offers an account-free form for shop suggestions and
+corrections. Name, details, and follow-up email are required; address and an
+HTTPS link are optional. A suggestion is stored separately from shops and
+never published automatically. Admins must load the inbox, review entries,
+and make any curated changes through the normal editor and publication flow.
+Each inbox read and action requires current server-side authorization.
+
+The public server requires a private MongoDB database and a trusted client IP;
+it fails closed when configuration, rate limiting, storage, or either TTL
+index is unavailable. It permits five attempts per IP per rolling hour and
+uses a honeypot. Shared IPs share a limit; distributed abuse remains possible.
+The client IP is keyed with HMAC-SHA256 before use as a rate-limit record ID,
+not stored as raw IP by this code. Rate-limit records become TTL-eligible one
+hour after the latest attempt; TTL cleanup can lag. Server and hosting
+infrastructure may log IPs separately.
+
+Configure these **server-only** values independently for the public and
+admin applications, pointing to the same dedicated suggestions database:
+
+```text
+SUGGESTIONS_MONGODB_URI=<separate-application-credential>
+SUGGESTIONS_MONGODB_DB_NAME=<private-suggestions-database>
+```
+
+Use different credentials with collection-scoped permissions. The public
+credential needs `listIndexes` on both collections, insert on
+`visitorSuggestions`, and find/update/insert on `suggestionRateLimits`.
+It must not read inbox documents, edit curated shops, or create indexes.
+The admin credential needs find/update/remove on `visitorSuggestions`, not
+access to rate-limit records or index administration. Verify the exact roles
+and deployment behavior with isolated test credentials before launch.
+
+The public server also needs `SUGGESTIONS_RATE_LIMIT_SECRET`, a random secret
+of at least 32 characters, and `SUGGESTIONS_TRUSTED_PROXY=vercel`. The latter
+is valid only for a verified Vercel deployment where `VERCEL=1` and the
+`x-vercel-forwarded-for` header is supplied by the trusted platform. Do not
+set it for an untrusted proxy. Submissions deliberately fail locally without
+that trusted deployment; public browsing does not require these settings.
+Test the actual proxy and IP behavior before enabling collection.
+
+### Provisioning and retention
+
+Before accepting any suggestions, stop submission and inbox writes, and
+provision the TTL indexes with a temporary database-scoped setup credential.
+This command requires **both collections to be empty**, and must not be used
+to repair a populated database:
+
+1. Put `SUGGESTIONS_SETUP_MONGODB_URI` and
+   `SUGGESTIONS_SETUP_MONGODB_DB_NAME` in
+   `apps/admin/.env.suggestions-setup.local`. Grant this temporary credential
+   only the read and index-creation permissions needed for the two collections.
+2. Run `pnpm admin:setup-suggestion-indexes` for read-only preflight. Check
+   the intended database and confirm no writers can start.
+3. After explicit approval, run `pnpm admin:setup-suggestion-indexes --apply`
+   interactively and type the database name. Verify the resulting
+   `expiresAt` TTL indexes on `visitorSuggestions` and
+   `suggestionRateLimits`, both with `expireAfterSeconds: 0`. Revoke and remove
+   the setup credential. Monitor index health and cleanup; missing indexes
+   cause submissions to fail closed. For a populated database, stop writes and
+   plan a separately reviewed repair rather than using this command.
+
+Unretained submissions become eligible for deletion 30 days after submission,
+including unread entries. Admins can delete an entry earlier or retain it;
+removing retention from an older entry can make it eligible immediately.
+MongoDB TTL deletion is asynchronous and may lag. This deletes only inbox
+documents, not curated shops, and does not erase backups, logs, exports, or
+copies held elsewhere. Establish and document their separate retention and
+access policies before collection. The form discloses these limits to visitors.
+
+The real MongoDB TTL behavior, limiter aggregation and concurrency, roles,
+deployment, critical browser flows, and accessibility have not yet been
+verified. Do not collect real submissions until those checks and operational
+monitoring are complete.
 
 ## Photo storage setup
 
