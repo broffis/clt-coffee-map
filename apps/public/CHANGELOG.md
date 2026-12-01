@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.7.0](https://github.com/broffis/clt-coffee-map/compare/public-v0.6.0...public-v0.7.0) (2026-12-01)
+
+
+### Features
+
+* **suggestions:** add private visitor inbox ([#117](https://github.com/broffis/clt-coffee-map/issues/117)) ([dda5505](https://github.com/broffis/clt-coffee-map/commit/dda550591ae9ab21a4ccea1b04166ace0e66ecef))
+
 ## [0.6.0](https://github.com/broffis/clt-coffee-map/compare/public-v0.5.0...public-v0.6.0) (2026-11-30)
 
 
