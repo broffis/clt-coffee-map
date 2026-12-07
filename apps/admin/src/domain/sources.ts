@@ -12,6 +12,10 @@ export interface SourceReference<Field extends string> {
   readonly license: string | null;
   readonly verifiedOn: string | null;
   readonly fields: readonly Field[];
+  readonly providerRecordId?: string;
+  readonly sourceProperty?: string;
+  readonly sourceUpdatedAt?: string;
+  readonly sourceVersion?: string;
 }
 
 export function validateSources<Field extends string>(
@@ -33,6 +37,16 @@ export function validateSources<Field extends string>(
     validateOptionalText(source.recordId, "Source record ID");
     validateOptionalText(source.release, "Source release");
     validateOptionalText(source.license, "Source license");
+    for (const [label, value] of [
+      ["Provider record ID", source.providerRecordId],
+      ["Source property", source.sourceProperty],
+      ["Source updated at", source.sourceUpdatedAt],
+      ["Source version", source.sourceVersion],
+    ] as const) {
+      if (value !== undefined) {
+        validateOptionalText(value, label);
+      }
+    }
     if (source.verifiedOn !== null) {
       validateVerifiedDate(source.verifiedOn, "Source verification date");
     }

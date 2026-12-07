@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as ApiAdminAccessRouteImport } from './routes/api.admin.access'
 import { Route as ApiAdminCandidatesRouteImport } from './routes/api.admin.candidates'
+import { Route as ApiAdminImportRouteImport } from './routes/api.admin.import'
 import { Route as ApiAdminLocationsRouteImport } from './routes/api.admin.locations'
 import { Route as ApiAdminPhotosRouteImport } from './routes/api.admin.photos'
 import { Route as ApiAdminPublicationRouteImport } from './routes/api.admin.publication'
@@ -31,6 +32,11 @@ const ApiAdminAccessRoute = ApiAdminAccessRouteImport.update({
 const ApiAdminCandidatesRoute = ApiAdminCandidatesRouteImport.update({
   id: '/api/admin/candidates',
   path: '/api/admin/candidates',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiAdminImportRoute = ApiAdminImportRouteImport.update({
+  id: '/api/admin/import',
+  path: '/api/admin/import',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiAdminLocationsRoute = ApiAdminLocationsRouteImport.update({
@@ -63,6 +69,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/api/admin/access': typeof ApiAdminAccessRoute
   '/api/admin/candidates': typeof ApiAdminCandidatesRoute
+  '/api/admin/import': typeof ApiAdminImportRoute
   '/api/admin/locations': typeof ApiAdminLocationsRoute
   '/api/admin/photos': typeof ApiAdminPhotosRoute
   '/api/admin/publication': typeof ApiAdminPublicationRoute
@@ -73,6 +80,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/api/admin/access': typeof ApiAdminAccessRoute
   '/api/admin/candidates': typeof ApiAdminCandidatesRoute
+  '/api/admin/import': typeof ApiAdminImportRoute
   '/api/admin/locations': typeof ApiAdminLocationsRoute
   '/api/admin/photos': typeof ApiAdminPhotosRoute
   '/api/admin/publication': typeof ApiAdminPublicationRoute
@@ -84,6 +92,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/api/admin/access': typeof ApiAdminAccessRoute
   '/api/admin/candidates': typeof ApiAdminCandidatesRoute
+  '/api/admin/import': typeof ApiAdminImportRoute
   '/api/admin/locations': typeof ApiAdminLocationsRoute
   '/api/admin/photos': typeof ApiAdminPhotosRoute
   '/api/admin/publication': typeof ApiAdminPublicationRoute
@@ -96,6 +105,7 @@ export interface FileRouteTypes {
     | '/'
     | '/api/admin/access'
     | '/api/admin/candidates'
+    | '/api/admin/import'
     | '/api/admin/locations'
     | '/api/admin/photos'
     | '/api/admin/publication'
@@ -106,6 +116,7 @@ export interface FileRouteTypes {
     | '/'
     | '/api/admin/access'
     | '/api/admin/candidates'
+    | '/api/admin/import'
     | '/api/admin/locations'
     | '/api/admin/photos'
     | '/api/admin/publication'
@@ -116,6 +127,7 @@ export interface FileRouteTypes {
     | '/'
     | '/api/admin/access'
     | '/api/admin/candidates'
+    | '/api/admin/import'
     | '/api/admin/locations'
     | '/api/admin/photos'
     | '/api/admin/publication'
@@ -127,6 +139,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   ApiAdminAccessRoute: typeof ApiAdminAccessRoute
   ApiAdminCandidatesRoute: typeof ApiAdminCandidatesRoute
+  ApiAdminImportRoute: typeof ApiAdminImportRoute
   ApiAdminLocationsRoute: typeof ApiAdminLocationsRoute
   ApiAdminPhotosRoute: typeof ApiAdminPhotosRoute
   ApiAdminPublicationRoute: typeof ApiAdminPublicationRoute
@@ -155,6 +168,13 @@ declare module '@tanstack/react-router' {
       path: '/api/admin/candidates'
       fullPath: '/api/admin/candidates'
       preLoaderRoute: typeof ApiAdminCandidatesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/admin/import': {
+      id: '/api/admin/import'
+      path: '/api/admin/import'
+      fullPath: '/api/admin/import'
+      preLoaderRoute: typeof ApiAdminImportRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/admin/locations': {
@@ -199,6 +219,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   ApiAdminAccessRoute: ApiAdminAccessRoute,
   ApiAdminCandidatesRoute: ApiAdminCandidatesRoute,
+  ApiAdminImportRoute: ApiAdminImportRoute,
   ApiAdminLocationsRoute: ApiAdminLocationsRoute,
   ApiAdminPhotosRoute: ApiAdminPhotosRoute,
   ApiAdminPublicationRoute: ApiAdminPublicationRoute,

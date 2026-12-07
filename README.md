@@ -435,7 +435,36 @@ The server generates location IDs and applies the region and city from
 `DEFAULT_REGION_ID` and `DEFAULT_CITY_ID` (never from the client) when it
 creates a location. If either is missing, creating a location reports the
 editor as unavailable; editing existing locations keeps their region and city.
-The editor user needs no privileges beyond the shop and location collections.
+Ordinary editor saves need no privileges beyond the shop and location
+collections; the initial import requires one additional collection below.
+
+The initial reviewed JSON import creates unpublished drafts only. It requires
+an approved `shop:edit` session and an empty shop/location database; it cannot
+update existing records. Configure `IMPORT_ALLOWED_GEOGRAPHY` on the admin
+server as a JSON object mapping allowed region IDs to city ID arrays, for
+example `{"region-a":["city-a","city-b"]}`. The server rejects relationships
+not in that configuration. The editor-write database user also needs
+read/write access to the private `importBatches` collection: its reservation
+prevents concurrent or repeated initial imports. The reservation, shops, and
+locations are written in one MongoDB transaction; transaction support and
+permissions must be verified for the target deployment. A completed
+reservation is not removed automatically. The empty-database check does not
+prevent ordinary editor writes from racing the import; stop all other writes
+during the import.
+
+Do not run this importer against the target database yet: field-level
+provenance and verification metadata, combined-source license obligations,
+transaction behavior, permissions, and the intended geography IDs still need
+review and verification.
+
+Choose a private reviewed preview in the admin interface and select **Import
+unpublished drafts**. Never upload an unreviewed extract, include credentials
+in the file, or expose the preview publicly. The importer keeps source
+references, rejects unknown geographic IDs and missing source licenses, and
+does not publish. If the result is uncertain, inspect the database before
+retrying. Coordinate precision also needs review before publishing; private
+draft import does not establish license compliance or production readiness.
+
 Publishing a location or republishing shared shop details saves the Atlas
 snapshot first, then POSTs a server-only publication event to the configured
 `PUBLIC_REGENERATION_WEBHOOK_URL`. The URL must be HTTPS and is never exposed
