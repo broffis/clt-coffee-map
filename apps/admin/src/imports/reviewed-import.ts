@@ -147,6 +147,12 @@ function prepareLocation(
 ): LocationDetails {
   const proposed = object(candidate.proposed);
   const original = object(candidate.original);
+  if (
+    candidate.location_source !== undefined &&
+    candidate.location_source !== "manual_review"
+  ) {
+    throw new RangeError("Import location source is invalid.");
+  }
   const regionId = text(proposed.regionId);
   const cityId = text(proposed.cityId);
   if (!geography[regionId]?.includes(cityId)) {
@@ -194,6 +200,15 @@ function prepareLocation(
     website === null && socials.length === 0
       ? null
       : { website, other: socials };
+  const manualLocation =
+    candidate.location_source === "manual_review" ||
+    optionalText(original.source_id) === null;
+  const sourceWebsites =
+    original.websites === null || original.websites === undefined
+      ? []
+      : list(original.websites);
+  const reviewedWebsite =
+    !manualLocation && website !== null && !sourceWebsites.includes(website);
   const osmCoordinates =
     original.coordinate_verification !== undefined &&
     coordinates !== null &&
@@ -211,9 +226,36 @@ function prepareLocation(
     ...(proposedAddress === null || hasEditedAddress
       ? []
       : (["address"] as const)),
-    ...(links === null ? [] : (["links"] as const)),
+    ...(links === null || (reviewedWebsite && socials.length === 0)
+      ? []
+      : (["links"] as const)),
   ];
-  const sources = sourceReferences(original, release, fields);
+  const sources = sourceReferences(
+    candidate.location_source === "manual_review"
+      ? { ...original, source_id: null }
+      : original,
+    release,
+    fields,
+  ).map((source) =>
+    reviewedWebsite && socials.length > 0
+      ? {
+          ...source,
+          verificationNote: "Source attribution applies to social links only.",
+        }
+      : source,
+  );
+  if (reviewedWebsite) {
+    sources.push({
+      name: "Manual review",
+      url: null,
+      recordId: null,
+      release: null,
+      license: null,
+      verifiedOn: null,
+      fields: ["links"],
+      verificationNote: "Website reviewed separately from source links.",
+    });
+  }
   if (original.location_verification !== undefined) {
     const verification = object(original.location_verification);
     sources.push(
@@ -295,6 +337,12 @@ export function prepareReviewedImport(
     if (group.existingShopId !== null) {
       throw new RangeError("Import only supports new shops.");
     }
+    if (
+      group.name_source !== undefined &&
+      group.name_source !== "manual_review"
+    ) {
+      throw new RangeError("Import shop name source is invalid.");
+    }
     const candidates = list(group.candidates).map(object);
     const included = candidates.filter(
       (candidate) =>
@@ -315,6 +363,8 @@ export function prepareReviewedImport(
       if (
         target === undefined ||
         matched === undefined ||
+        matched.location_source === "manual_review" ||
+        object(matched.proposed).address !== undefined ||
         JSON.stringify(original.addresses) !==
           JSON.stringify(object(matched.original).addresses)
       ) {
@@ -326,7 +376,13 @@ export function prepareReviewedImport(
     const shop: ShopDetails = {
       name: text(group.proposedShopName),
       links: null,
-      sources: sourceReferences(first, release, ["name"]),
+      sources: sourceReferences(
+        group.name_source === "manual_review"
+          ? { ...first, source_id: null }
+          : first,
+        release,
+        ["name"],
+      ),
     };
     publishShopDetails({ id: "validation", draft: shop, published: null });
     return {

@@ -48,7 +48,7 @@ dependencies have caused this locally.
 
 ## Workspace and boundaries
 
-- `apps/public`: TanStack Start public app. The homepage is prerendered.
+- `apps/public`: TanStack Start public app. The homepage and data-licenses page are prerendered.
 - `apps/admin`: independent TanStack Start app with Clerk sign-in, server
   authorization, shop editing, and a private suggestion inbox.
 - `packages/suggestions`: shared submission validation and private inbox types.
@@ -80,7 +80,7 @@ Run these from the repository root:
 | `pnpm test apps/public/tests/app.test.tsx -t "account-free"` | Run one named test |
 | `pnpm test:watch` | Watch unit/integration tests |
 | `pnpm test:coverage` | Combined unit/integration coverage with a 90% branch gate |
-| `pnpm build` | Build both apps and prerender the public homepage |
+| `pnpm build` | Build both apps and prerender the public homepage and data-licenses page |
 
 Coverage includes all first-party `apps/*/src/**/*.{ts,tsx}`, even unimported
 files; only generated route trees and declarations are excluded. The initial
@@ -452,10 +452,11 @@ reservation is not removed automatically. The empty-database check does not
 prevent ordinary editor writes from racing the import; stop all other writes
 during the import.
 
-Do not run this importer against the target database yet: field-level
-provenance and verification metadata, combined-source license obligations,
-transaction behavior, permissions, and the intended geography IDs still need
-review and verification.
+Before running this importer against any target database, review provenance,
+verification metadata, source-license obligations, transaction behavior,
+permissions, and the intended geography IDs. It only supports an initial
+import; do not retry an uncertain or completed import without investigating
+the database state.
 
 Choose a private reviewed preview in the admin interface and select **Import
 unpublished drafts**. Never upload an unreviewed extract, include credentials
@@ -463,15 +464,21 @@ in the file, or expose the preview publicly. The importer keeps source
 references and reviewed verification metadata, rejects unknown geographic IDs
 and missing source licenses, and does not publish. An edited address must be
 represented explicitly in a candidate's `proposed.address` object so it is not
-attributed to the source extract. If the result is uncertain, inspect the
-database before retrying. Coordinate precision also needs review before
-publishing; private draft import does not establish license compliance or
-production readiness.
+attributed to the source extract. When a reviewed location comes from a
+different location than the matched source record, set its `location_source`
+to `manual_review`; set a group's `name_source` to `manual_review` when its
+shop name was edited. These markers describe provenance, not factual
+verification. A website differing from the original source URLs is attributed
+to manual review, separately from any source-provided social links. If the
+result is uncertain, inspect the database before retrying.
+Coordinate precision also needs review before publishing; private draft import
+does not establish license compliance or production readiness.
 
 The public shell displays a site-wide source notice with direct OpenStreetMap
-ODbL and Overture attribution links. Keep that notice adjacent to public
-directory and map output; an FAQ or data-licence page may provide additional
-detail but must not be the only attribution.
+ODbL and Overture attribution links, plus a link to the prerendered
+`/data-licenses` page. Keep the notice adjacent to public directory and map
+output; the data-licenses page must not be the only attribution. Review
+applicable license and notice requirements before publishing data.
 
 Publishing a location or republishing shared shop details saves the Atlas
 snapshot first, then POSTs a server-only publication event to the configured

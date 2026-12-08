@@ -146,6 +146,31 @@ describe("reviewed import preparation", () => {
     ).toThrow("Duplicate import reference is invalid.");
   });
 
+  it("rejects duplicate attribution when the target address was edited", () => {
+    const candidate = preview.groups[0].candidates[0];
+    const edited = {
+      ...candidate,
+      proposed: {
+        ...candidate.proposed,
+        address: { streetLine1: "2 Main St", postalCode: "28203" },
+      },
+    };
+    const duplicate = {
+      ...candidate,
+      inputIndex: 1,
+      import_decision: "exclude_duplicate_of_input_0",
+    };
+    expect(() =>
+      prepareReviewedImport(
+        {
+          ...preview,
+          groups: [{ ...preview.groups[0], candidates: [edited, duplicate] }],
+        },
+        geography,
+      ),
+    ).toThrow("Duplicate import reference is invalid.");
+  });
+
   it("does not attribute coordinates or addresses to status-only sources", () => {
     const candidate = preview.groups[0].candidates[0];
     const statusSource = {
@@ -226,6 +251,157 @@ describe("reviewed import preparation", () => {
         }),
       ]),
     );
+  });
+
+  it("does not attribute manually reviewed locations to an unrelated source record", () => {
+    const candidate = preview.groups[0].candidates[0];
+    const result = prepareReviewedImport(
+      {
+        ...preview,
+        groups: [
+          {
+            ...preview.groups[0],
+            candidates: [{ ...candidate, location_source: "manual_review" }],
+          },
+        ],
+      },
+      geography,
+    );
+    const sources = result[0].locations[0].sources ?? [];
+    expect(sources).toContainEqual(
+      expect.objectContaining({
+        name: "Manual review",
+        fields: expect.arrayContaining(["address", "type", "links"]),
+      }),
+    );
+    expect(sources).toContainEqual(
+      expect.objectContaining({
+        name: "OpenStreetMap",
+        fields: ["coordinates"],
+      }),
+    );
+    expect(sources).not.toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ name: "Overture Places (meta)" }),
+      ]),
+    );
+    expect(result[0].shop.sources).toContainEqual(
+      expect.objectContaining({ recordId: "source-1", fields: ["name"] }),
+    );
+  });
+
+  it("attributes a changed website to review while preserving social-link provenance", () => {
+    const candidate = preview.groups[0].candidates[0];
+    const result = prepareReviewedImport(
+      {
+        ...preview,
+        groups: [
+          {
+            ...preview.groups[0],
+            candidates: [
+              {
+                ...candidate,
+                original: {
+                  ...candidate.original,
+                  websites: ["http://example.test"],
+                },
+              },
+            ],
+          },
+        ],
+      },
+      geography,
+    );
+    expect(result[0].locations[0].sources).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          name: "Manual review",
+          fields: ["links"],
+          verificationNote: "Website reviewed separately from source links.",
+        }),
+        expect.objectContaining({
+          name: "Overture Places (meta)",
+          fields: expect.arrayContaining(["links"]),
+          verificationNote: "Source attribution applies to social links only.",
+        }),
+      ]),
+    );
+  });
+
+  it("does not attribute a changed website without social links to Overture", () => {
+    const candidate = preview.groups[0].candidates[0];
+    const result = prepareReviewedImport(
+      {
+        ...preview,
+        groups: [
+          {
+            ...preview.groups[0],
+            candidates: [
+              {
+                ...candidate,
+                original: {
+                  ...candidate.original,
+                  websites: ["http://example.test"],
+                  socials: [],
+                },
+              },
+            ],
+          },
+        ],
+      },
+      geography,
+    );
+    expect(result[0].locations[0].sources).not.toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          name: "Overture Places (meta)",
+          fields: expect.arrayContaining(["links"]),
+        }),
+      ]),
+    );
+  });
+
+  it("rejects unknown location provenance decisions", () => {
+    const candidate = preview.groups[0].candidates[0];
+    expect(() =>
+      prepareReviewedImport(
+        {
+          ...preview,
+          groups: [
+            {
+              ...preview.groups[0],
+              candidates: [{ ...candidate, location_source: "unknown" }],
+            },
+          ],
+        },
+        geography,
+      ),
+    ).toThrow("Import location source is invalid.");
+  });
+
+  it("attributes a manually edited shop name to review rather than Overture", () => {
+    const result = prepareReviewedImport(
+      {
+        ...preview,
+        groups: [{ ...preview.groups[0], name_source: "manual_review" }],
+      },
+      geography,
+    );
+    expect(result[0].shop.sources).toEqual([
+      expect.objectContaining({ name: "Manual review", fields: ["name"] }),
+    ]);
+  });
+
+  it("rejects unknown shop name provenance decisions", () => {
+    expect(() =>
+      prepareReviewedImport(
+        {
+          ...preview,
+          groups: [{ ...preview.groups[0], name_source: "unknown" }],
+        },
+        geography,
+      ),
+    ).toThrow("Import shop name source is invalid.");
   });
 
   it("preserves shop-controlled verification metadata", () => {

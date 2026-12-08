@@ -15,7 +15,7 @@ export function DataAttribution() {
         <a href="https://docs.overturemaps.org/attribution/">
           Overture attribution details
         </a>
-        .
+        . <a href="/data-licenses">Data licenses</a>.
       </p>
     </footer>
   );

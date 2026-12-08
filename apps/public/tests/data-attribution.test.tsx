@@ -15,5 +15,9 @@ describe("data attribution", () => {
     expect(
       screen.getByRole("link", { name: "Overture Maps Foundation" }),
     ).toHaveAttribute("href", "https://overturemaps.org/");
+    expect(screen.getByRole("link", { name: "Data licenses" })).toHaveAttribute(
+      "href",
+      "/data-licenses",
+    );
   });
 });
