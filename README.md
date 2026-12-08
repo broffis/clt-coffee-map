@@ -460,10 +460,18 @@ review and verification.
 Choose a private reviewed preview in the admin interface and select **Import
 unpublished drafts**. Never upload an unreviewed extract, include credentials
 in the file, or expose the preview publicly. The importer keeps source
-references, rejects unknown geographic IDs and missing source licenses, and
-does not publish. If the result is uncertain, inspect the database before
-retrying. Coordinate precision also needs review before publishing; private
-draft import does not establish license compliance or production readiness.
+references and reviewed verification metadata, rejects unknown geographic IDs
+and missing source licenses, and does not publish. An edited address must be
+represented explicitly in a candidate's `proposed.address` object so it is not
+attributed to the source extract. If the result is uncertain, inspect the
+database before retrying. Coordinate precision also needs review before
+publishing; private draft import does not establish license compliance or
+production readiness.
+
+The public shell displays a site-wide source notice with direct OpenStreetMap
+ODbL and Overture attribution links. Keep that notice adjacent to public
+directory and map output; an FAQ or data-licence page may provide additional
+detail but must not be the only attribution.
 
 Publishing a location or republishing shared shop details saves the Atlas
 snapshot first, then POSTs a server-only publication event to the configured

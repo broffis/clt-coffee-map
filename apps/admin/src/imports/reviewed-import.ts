@@ -104,6 +104,42 @@ function sourceReferences<Field extends SourceField>(
   });
 }
 
+function verificationSource<Field extends SourceField>(
+  value: unknown,
+  name: string,
+  fields: readonly Field[],
+): SourceReference<Field> {
+  const verification = object(value);
+  const sourceUrl = text(verification.source_url);
+  const checkedOn = optionalText(verification.checked_on);
+  const license = optionalText(verification.license);
+  const status = optionalText(verification.status);
+  const note = optionalText(verification.note);
+  const attribution = optionalText(verification.attribution);
+  return {
+    name,
+    url: sourceUrl,
+    recordId: null,
+    release: null,
+    license,
+    verifiedOn: checkedOn,
+    fields,
+    ...(status === null ? {} : { verificationStatus: status }),
+    ...(note === null ? {} : { verificationNote: note }),
+    ...(attribution === null ? {} : { attribution }),
+  };
+}
+
+function addressDetails(value: unknown): LocationDetails["address"] {
+  if (value === null) return null;
+  const address = object(value);
+  return {
+    streetLine1: optionalText(address.streetLine1),
+    streetLine2: optionalText(address.streetLine2),
+    postalCode: optionalText(address.postalCode),
+  };
+}
+
 function prepareLocation(
   candidate: Record<string, unknown>,
   release: string,
@@ -138,6 +174,10 @@ function prepareLocation(
     streetLine1 === null && postalCode === null
       ? null
       : { streetLine1, streetLine2: null, postalCode };
+  const hasEditedAddress = proposed.address !== undefined;
+  const proposedAddress = hasEditedAddress
+    ? addressDetails(proposed.address)
+    : address;
   const website = optionalText(proposed.website);
   const socials =
     original.socials === null || original.socials === undefined
@@ -168,20 +208,40 @@ function prepareLocation(
     ...(coordinates === null || osmCoordinates || editedCoordinates
       ? []
       : (["coordinates"] as const)),
-    ...(address === null ? [] : (["address"] as const)),
+    ...(proposedAddress === null || hasEditedAddress
+      ? []
+      : (["address"] as const)),
     ...(links === null ? [] : (["links"] as const)),
   ];
   const sources = sourceReferences(original, release, fields);
+  if (original.location_verification !== undefined) {
+    const verification = object(original.location_verification);
+    sources.push(
+      verificationSource(
+        verification,
+        "Shop-controlled location verification",
+        verification.coordinates_verified === true
+          ? ["address", "coordinates"]
+          : ["address"],
+      ),
+    );
+  }
+  if (hasEditedAddress) {
+    sources.push({
+      name: "User-provided address",
+      url: null,
+      recordId: null,
+      release: null,
+      license: null,
+      verifiedOn: null,
+      fields: ["address"],
+    });
+  }
   if (osmCoordinates) {
     const verification = object(original.coordinate_verification);
     sources.push({
-      name: "OpenStreetMap",
-      url: text(verification.source_url),
-      recordId: null,
-      release: null,
-      license: "ODbL 1.0",
-      verifiedOn: null,
-      fields: ["coordinates"],
+      ...verificationSource(verification, "OpenStreetMap", ["coordinates"]),
+      license: optionalText(verification.license) ?? "ODbL 1.0",
     });
   }
   if (editedCoordinates) {
@@ -201,7 +261,7 @@ function prepareLocation(
     neighborhoodId: null,
     type,
     coordinates,
-    address,
+    address: proposedAddress,
     links,
     hoursInfoUrl: null,
     regularHours: null,

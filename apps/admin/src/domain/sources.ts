@@ -16,6 +16,9 @@ export interface SourceReference<Field extends string> {
   readonly sourceProperty?: string;
   readonly sourceUpdatedAt?: string;
   readonly sourceVersion?: string;
+  readonly verificationStatus?: string;
+  readonly verificationNote?: string;
+  readonly attribution?: string;
 }
 
 export function validateSources<Field extends string>(
@@ -42,6 +45,9 @@ export function validateSources<Field extends string>(
       ["Source property", source.sourceProperty],
       ["Source updated at", source.sourceUpdatedAt],
       ["Source version", source.sourceVersion],
+      ["Verification status", source.verificationStatus],
+      ["Verification note", source.verificationNote],
+      ["Attribution", source.attribution],
     ] as const) {
       if (value !== undefined) {
         validateOptionalText(value, label);

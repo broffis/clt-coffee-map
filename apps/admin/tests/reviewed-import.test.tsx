@@ -80,6 +80,7 @@ describe("reviewed import preparation", () => {
           name: "OpenStreetMap",
           license: "ODbL 1.0",
           fields: ["coordinates"],
+          attribution: "OpenStreetMap contributors, ODbL 1.0",
         }),
       ]),
     );
@@ -176,6 +177,95 @@ describe("reviewed import preparation", () => {
       expect.arrayContaining([
         expect.objectContaining({ name: "Overture Places (signal-provider)" }),
       ]),
+    );
+  });
+
+  it("attributes an explicitly edited address to the editor", () => {
+    const candidate = preview.groups[0].candidates[0];
+    const result = prepareReviewedImport(
+      {
+        ...preview,
+        groups: [
+          {
+            ...preview.groups[0],
+            candidates: [
+              {
+                ...candidate,
+                proposed: {
+                  ...candidate.proposed,
+                  address: {
+                    streetLine1: "2 Main St",
+                    streetLine2: "Suite 4",
+                    postalCode: "28203",
+                  },
+                },
+              },
+            ],
+          },
+        ],
+      },
+      geography,
+    );
+    const sources = result[0].locations[0].sources ?? [];
+    expect(result[0].locations[0].address).toEqual({
+      streetLine1: "2 Main St",
+      streetLine2: "Suite 4",
+      postalCode: "28203",
+    });
+    expect(sources).toContainEqual(
+      expect.objectContaining({
+        name: "User-provided address",
+        fields: ["address"],
+      }),
+    );
+    expect(sources).not.toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          name: "Overture Places (meta)",
+          fields: expect.arrayContaining(["address"]),
+        }),
+      ]),
+    );
+  });
+
+  it("preserves shop-controlled verification metadata", () => {
+    const candidate = preview.groups[0].candidates[0];
+    const result = prepareReviewedImport(
+      {
+        ...preview,
+        groups: [
+          {
+            ...preview.groups[0],
+            candidates: [
+              {
+                ...candidate,
+                original: {
+                  ...candidate.original,
+                  location_verification: {
+                    checked_on: "2026-12-01",
+                    status: "address_needs_review",
+                    source_url: "https://shop.example/visit",
+                    note: "Suite is not confirmed.",
+                    coordinates_verified: false,
+                  },
+                },
+              },
+            ],
+          },
+        ],
+      },
+      geography,
+    );
+
+    expect(result[0].locations[0].sources).toContainEqual(
+      expect.objectContaining({
+        name: "Shop-controlled location verification",
+        url: "https://shop.example/visit",
+        verifiedOn: "2026-12-01",
+        verificationStatus: "address_needs_review",
+        verificationNote: "Suite is not confirmed.",
+        fields: ["address"],
+      }),
     );
   });
 

@@ -117,6 +117,18 @@ input[type="checkbox"] {
   padding-bottom: var(--space-12);
 }
 
+.site-footer {
+  width: min(1200px, calc(100% - 2rem));
+  margin: 0 auto;
+  padding: 0 0 var(--space-8);
+  color: var(--color-muted);
+  font-size: var(--font-size-small);
+}
+
+.site-footer p {
+  margin: 0;
+}
+
 .suggestion-panel {
   margin-bottom: var(--space-6);
   padding: var(--space-4);
