@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useId, useState } from "react";
+import { Modal } from "../components/Modal";
 import type { CandidateLoadOutcome, CandidateRecord } from "./candidate-client";
 import type { SaveOutcome } from "./draft-request";
 import type {
@@ -71,8 +72,17 @@ export function EditorWorkspace({
   ) => Promise<SaveOutcome>;
 }) {
   const [state, setState] = useState<State>({ status: "loading" });
+  const shopFormId = useId();
+  const locationFormId = useId();
   const [selection, setSelection] = useState<Selection | null>(null);
   const [formCount, setFormCount] = useState(0);
+  const [shopSaving, setShopSaving] = useState(false);
+  const [locationSaving, setLocationSaving] = useState(false);
+  const [locationSaveMessage, setLocationSaveMessage] = useState("");
+  const [shopStatus, setShopStatus] = useState("");
+  const [locationStatus, setLocationStatus] = useState("");
+  const [locationType, setLocationType] = useState("");
+  const [city, setCity] = useState("");
   const [publicationState, setPublicationState] = useState<{
     readonly id: string;
     readonly busy: boolean;
@@ -104,14 +114,23 @@ export function EditorWorkspace({
     null,
   );
 
-  const refresh = useCallback(async () => {
-    const outcome = await load();
-    setState(
-      outcome.ok
-        ? { status: "ready", records: outcome.records }
-        : { status: "failed", message: outcome.message },
-    );
-  }, [load]);
+  const refresh = useCallback(
+    async (failureContext?: string) => {
+      const outcome = await load();
+      setState(
+        outcome.ok
+          ? { status: "ready", records: outcome.records }
+          : {
+              status: "failed",
+              message:
+                failureContext === undefined
+                  ? outcome.message
+                  : `${failureContext} ${outcome.message}`,
+            },
+      );
+    },
+    [load],
+  );
 
   useEffect(() => {
     void refresh();
@@ -152,6 +171,7 @@ export function EditorWorkspace({
   }
 
   function open(next: Omit<Selection, "formKey">) {
+    setLocationSaveMessage("");
     setFormCount((count) => count + 1);
     setSelection({ ...next, formKey: formCount + 1 } as Selection);
   }
@@ -163,7 +183,12 @@ export function EditorWorkspace({
 
   async function persistLocation(values: LocationDraftValues) {
     const outcome = await saveLocation({ ...values, id: selection?.id });
-    return afterSave(outcome);
+    if (outcome.ok) {
+      await refresh("Location draft saved.");
+      setSelection(null);
+      setLocationSaveMessage("Location draft saved.");
+    }
+    return outcome;
   }
 
   // Later saves of a record created here must update it, not create another.
@@ -185,52 +210,49 @@ export function EditorWorkspace({
     locationId: string,
     action: PublicationAction,
   ): Promise<void> {
+    setLocationSaveMessage("");
     setPublicationState({ id: locationId, busy: true });
     const outcome = await updatePublication(shopId, locationId, action);
-    if (outcome.ok) {
-      setPublicationState({
-        id: locationId,
-        busy: false,
-        message:
-          action === "publish-location"
+    if (outcome.ok || outcome.saved) {
+      await refresh(
+        outcome.ok
+          ? action === "publish-location"
             ? "Location published."
-            : "Location unpublished.",
-      });
-      await refresh();
-      return;
+            : "Location unpublished."
+          : outcome.message,
+      );
     }
-
     setPublicationState({
       id: locationId,
       busy: false,
-      message: outcome.message,
+      message: outcome.ok
+        ? action === "publish-location"
+          ? "Location published."
+          : "Location unpublished."
+        : outcome.message,
     });
   }
 
   async function republishShop(shopId: string): Promise<void> {
+    setLocationSaveMessage("");
     setShopPublicationState({ id: shopId, busy: true });
     const outcome = await updatePublication(
       shopId,
       undefined,
       "republish-shop",
     );
-    if (outcome.ok) {
-      setShopPublicationState({
-        id: shopId,
-        busy: false,
-        message: "Shop details republished.",
-      });
-      await refresh();
-      return;
+    if (outcome.ok || outcome.saved) {
+      await refresh(outcome.ok ? "Shop details republished." : outcome.message);
     }
     setShopPublicationState({
       id: shopId,
       busy: false,
-      message: outcome.message,
+      message: outcome.ok ? "Shop details republished." : outcome.message,
     });
   }
 
   async function retryPhotoDelivery(shopId: string): Promise<void> {
+    setLocationSaveMessage("");
     setShopPublicationState({ id: shopId, busy: true });
     const outcome = await updatePublication(
       shopId,
@@ -265,9 +287,45 @@ export function EditorWorkspace({
   }
 
   const { shops } = state.records;
+  const locations = shops.flatMap((shop) => shop.locations);
+  const cities = [
+    ...new Set([...locations.map((location) => location.cityId), city]),
+  ]
+    .filter((value) => value !== "")
+    .sort((left, right) => left.localeCompare(right));
+  const types = [
+    ...new Set([...locations.map((location) => location.type), locationType]),
+  ]
+    .filter((value) => value !== "")
+    .sort((left, right) => left.localeCompare(right));
+  const locationFiltersActive =
+    locationStatus !== "" || locationType !== "" || city !== "";
+  const filteredShops = shops.flatMap((shop) => {
+    if (shopStatus !== "" && shop.published !== (shopStatus === "published")) {
+      return [];
+    }
+    const matchingLocations = shop.locations.filter(
+      (location) =>
+        (locationStatus === "" ||
+          location.published === (locationStatus === "published")) &&
+        (locationType === "" || location.type === locationType) &&
+        (city === "" || location.cityId === city),
+    );
+    return locationFiltersActive && matchingLocations.length === 0
+      ? []
+      : [{ ...shop, locations: matchingLocations }];
+  });
+  const locationMessageHidden =
+    publicationState?.message !== undefined &&
+    !filteredShops.some((shop) =>
+      shop.locations.some((location) => location.id === publicationState.id),
+    );
+  const shopMessageHidden =
+    shopPublicationState?.message !== undefined &&
+    !filteredShops.some((shop) => shop.id === shopPublicationState.id);
   return (
     <div>
-      <div>
+      <div className="editor-create-actions">
         <button type="button" onClick={() => open({ kind: "shop" })}>
           New shop
         </button>
@@ -279,6 +337,7 @@ export function EditorWorkspace({
           New location
         </button>
       </div>
+      {locationSaveMessage !== "" && <p role="status">{locationSaveMessage}</p>}
       {candidateState?.status === "unavailable" && (
         <p role="alert">{candidateState.message}</p>
       )}
@@ -366,139 +425,275 @@ export function EditorWorkspace({
             </ul>
           </section>
         )}
+      {shops.length > 0 && (
+        <fieldset className="editor-filters">
+          <legend>Filter shops and locations</legend>
+          <label>
+            Shop status
+            <select
+              value={shopStatus}
+              onChange={(event) => setShopStatus(event.target.value)}
+            >
+              <option value="">All statuses</option>
+              <option value="published">Published</option>
+              <option value="draft">Draft</option>
+            </select>
+          </label>
+          <label>
+            Location status
+            <select
+              value={locationStatus}
+              onChange={(event) => setLocationStatus(event.target.value)}
+            >
+              <option value="">All statuses</option>
+              <option value="published">Published</option>
+              <option value="draft">Draft</option>
+            </select>
+          </label>
+          <label>
+            Location type
+            <select
+              value={locationType}
+              onChange={(event) => setLocationType(event.target.value)}
+            >
+              <option value="">All types</option>
+              {types.map((type) => (
+                <option key={type} value={type}>
+                  {type}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            City
+            <select
+              value={city}
+              onChange={(event) => setCity(event.target.value)}
+            >
+              <option value="">All cities</option>
+              {cities.map((cityId) => (
+                <option key={cityId} value={cityId}>
+                  {cityId}
+                </option>
+              ))}
+            </select>
+          </label>
+          <button
+            type="button"
+            onClick={() => {
+              setShopStatus("");
+              setLocationStatus("");
+              setLocationType("");
+              setCity("");
+            }}
+          >
+            Clear filters
+          </button>
+        </fieldset>
+      )}
+      {locationMessageHidden && <p role="status">{publicationState.message}</p>}
+      {shopMessageHidden && <p role="status">{shopPublicationState.message}</p>}
       {shops.length === 0 ? (
         <p>No shops yet. Create a shop before adding locations.</p>
+      ) : filteredShops.length === 0 ? (
+        <p>No shops match the selected filters.</p>
       ) : (
-        <ul aria-label="Shops">
-          {shops.map((shop) => (
+        <ul className="shop-grid" aria-label="Shops">
+          {filteredShops.map((shop) => (
             <li key={shop.id}>
-              <strong>{shop.name}</strong>{" "}
-              <button
-                type="button"
-                aria-label={`Edit shop ${shop.name}`}
-                onClick={() =>
-                  open({
-                    kind: "shop",
-                    id: shop.id,
-                    initial: {
-                      name: shop.name,
-                      website: shop.website,
-                      photos: shop.photos ?? [],
-                      ...(shop.logoPhotoId === undefined
-                        ? {}
-                        : { logoPhotoId: shop.logoPhotoId }),
-                    },
-                  })
-                }
-              >
-                Edit
-              </button>
-              {shop.published && (
-                <>
-                  <button
-                    type="button"
-                    disabled={
-                      shopPublicationState?.id === shop.id &&
-                      shopPublicationState.busy
-                    }
-                    onClick={() => void republishShop(shop.id)}
-                  >
-                    {shopPublicationState?.id === shop.id &&
-                    shopPublicationState.busy
-                      ? "Republishing..."
-                      : "Republish shop details"}
-                  </button>
-                  <button
-                    type="button"
-                    disabled={
-                      shopPublicationState?.id === shop.id &&
-                      shopPublicationState.busy
-                    }
-                    onClick={() => void retryPhotoDelivery(shop.id)}
-                  >
-                    Retry photo delivery
-                  </button>
-                  {shopPublicationState?.id === shop.id &&
-                    shopPublicationState.message !== undefined && (
-                      <p role="status">{shopPublicationState.message}</p>
+              <article className="shop-card" aria-label={`Shop ${shop.name}`}>
+                <div className="shop-card__header">
+                  <div>
+                    <h3 className="shop-card__name">{shop.name}</h3>
+                    {shop.website !== "" && (
+                      <a
+                        className="shop-card__website"
+                        href={shop.website}
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        {shop.website.replace(/^https?:\/\//, "")}
+                      </a>
                     )}
-                </>
-              )}
-              <ul>
-                {shop.locations.map((location) => (
-                  <li key={location.id}>
-                    {describeLocation(location)}{" "}
-                    <button
-                      type="button"
-                      aria-label={`Edit location ${describeLocation(location)}`}
-                      onClick={() => {
-                        const { id, ...values } = location;
-                        open({
-                          kind: "location",
-                          id,
-                          initial: { ...values, shopId: shop.id },
-                        });
-                      }}
-                    >
-                      Edit
-                    </button>
-                    <button
-                      type="button"
-                      disabled={
-                        publicationState?.id === location.id &&
-                        publicationState.busy
-                      }
-                      onClick={() =>
-                        void changePublication(
-                          shop.id,
-                          location.id,
-                          location.published
-                            ? "unpublish-location"
-                            : "publish-location",
-                        )
-                      }
-                    >
-                      {publicationState?.id === location.id &&
-                      publicationState.busy
-                        ? "Updating..."
-                        : location.published
-                          ? "Unpublish"
-                          : "Publish"}
-                    </button>
-                    {publicationState?.id === location.id &&
-                      publicationState.message !== undefined && (
-                        <p role="status">{publicationState.message}</p>
-                      )}
-                  </li>
-                ))}
-              </ul>
+                  </div>
+                  <span
+                    className={`publication-badge ${shop.published ? "publication-badge--published" : "publication-badge--draft"}`}
+                  >
+                    {shop.published ? "Published" : "Draft"}
+                  </span>
+                </div>
+                <div className="shop-card__actions">
+                  <button
+                    type="button"
+                    aria-label={`Edit shop ${shop.name}`}
+                    onClick={() =>
+                      open({
+                        kind: "shop",
+                        id: shop.id,
+                        initial: {
+                          name: shop.name,
+                          website: shop.website,
+                          photos: shop.photos ?? [],
+                          ...(shop.logoPhotoId === undefined
+                            ? {}
+                            : { logoPhotoId: shop.logoPhotoId }),
+                        },
+                      })
+                    }
+                  >
+                    Edit shop
+                  </button>
+                  {shop.published && (
+                    <>
+                      <button
+                        type="button"
+                        disabled={
+                          shopPublicationState?.id === shop.id &&
+                          shopPublicationState.busy
+                        }
+                        onClick={() => void republishShop(shop.id)}
+                      >
+                        {shopPublicationState?.id === shop.id &&
+                        shopPublicationState.busy
+                          ? "Republishing..."
+                          : "Republish shop details"}
+                      </button>
+                      <button
+                        type="button"
+                        disabled={
+                          shopPublicationState?.id === shop.id &&
+                          shopPublicationState.busy
+                        }
+                        onClick={() => void retryPhotoDelivery(shop.id)}
+                      >
+                        Retry photo delivery
+                      </button>
+                      {shopPublicationState?.id === shop.id &&
+                        shopPublicationState.message !== undefined && (
+                          <p role="status">{shopPublicationState.message}</p>
+                        )}
+                    </>
+                  )}
+                </div>
+                <div className="location-list-heading">
+                  <h4>Locations</h4>
+                  <span>{shop.locations.length}</span>
+                </div>
+                <ul
+                  className="location-grid"
+                  aria-label={`Locations for ${shop.name}`}
+                >
+                  {shop.locations.map((location) => (
+                    <li key={location.id}>
+                      <article
+                        className="location-card"
+                        aria-label={`Location ${location.streetLine1 || location.type}`}
+                      >
+                        <div className="location-card__header">
+                          <div>
+                            <strong>{describeLocation(location)}</strong>
+                            {location.postalCode !== "" && (
+                              <span className="location-card__postal">
+                                {location.postalCode}
+                              </span>
+                            )}
+                          </div>
+                          <span
+                            className={`publication-badge publication-badge--${location.published ? "published" : "draft"}`}
+                          >
+                            {location.published ? "Published" : "Draft"}
+                          </span>
+                        </div>
+                        <div className="location-card__actions">
+                          <button
+                            type="button"
+                            aria-label={`Edit location ${describeLocation(location)}`}
+                            onClick={() => {
+                              const {
+                                id,
+                                cityId: _cityId,
+                                ...values
+                              } = location;
+                              open({
+                                kind: "location",
+                                id,
+                                initial: { ...values, shopId: shop.id },
+                              });
+                            }}
+                          >
+                            Edit
+                          </button>
+                          <button
+                            type="button"
+                            disabled={
+                              publicationState?.id === location.id &&
+                              publicationState.busy
+                            }
+                            onClick={() =>
+                              void changePublication(
+                                shop.id,
+                                location.id,
+                                location.published
+                                  ? "unpublish-location"
+                                  : "publish-location",
+                              )
+                            }
+                          >
+                            {publicationState?.id === location.id &&
+                            publicationState.busy
+                              ? "Updating..."
+                              : location.published
+                                ? "Unpublish"
+                                : "Publish"}
+                          </button>
+                        </div>
+                        {publicationState?.id === location.id &&
+                          publicationState.message !== undefined && (
+                            <p role="status">{publicationState.message}</p>
+                          )}
+                      </article>
+                    </li>
+                  ))}
+                </ul>
+              </article>
             </li>
           ))}
         </ul>
       )}
       {selection?.kind === "shop" && (
-        <section aria-label="Shop editor">
-          <h3>{selection.id === undefined ? "New shop" : "Edit shop"}</h3>
+        <Modal
+          title={selection.id === undefined ? "New shop" : "Edit shop"}
+          onClose={() => setSelection(null)}
+          formId={shopFormId}
+          busy={shopSaving}
+        >
           <ShopDraftForm
             key={selection.formKey}
             save={persistShop}
             uploadPhoto={uploadPhoto}
             initialValues={selection.initial}
+            formId={shopFormId}
+            onBusyChange={setShopSaving}
           />
-        </section>
+        </Modal>
       )}
       {selection?.kind === "location" && (
-        <section aria-label="Location editor">
-          <h3>
-            {selection.id === undefined ? "New location" : "Edit location"}
-          </h3>
+        <Modal
+          title={selection.id === undefined ? "New location" : "Edit location"}
+          onClose={() => setSelection(null)}
+          formId={locationFormId}
+          saveLabel="Save location"
+          busy={locationSaving}
+        >
           <LocationDraftForm
             key={selection.formKey}
             save={persistLocation}
             shops={shops}
             initialValues={selection.initial}
+            formId={locationFormId}
+            onBusyChange={setLocationSaving}
           />
-        </section>
+        </Modal>
       )}
     </div>
   );

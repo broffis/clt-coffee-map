@@ -86,8 +86,22 @@ describe("updateLocationPublication", () => {
       updateLocationPublication("shop-1", "location-1", "publish-location"),
     ).resolves.toEqual({
       ok: false,
+      saved: true,
       message:
-        "The change was saved, but photos could not be delivered. Reload the page and select Retry photo delivery.",
+        "The change was saved, but photos could not be delivered. Select Retry photo delivery.",
+    });
+  });
+
+  it("identifies a saved publication when the public update fails", async () => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      Response.json({ error: "public-update-pending" }, { status: 503 }),
+    );
+    await expect(
+      updateLocationPublication("shop-1", "location-1", "publish-location"),
+    ).resolves.toEqual({
+      ok: false,
+      saved: true,
+      message: expect.stringMatching(/saved.*public update/i),
     });
   });
 

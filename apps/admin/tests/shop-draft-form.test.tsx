@@ -199,12 +199,12 @@ describe("ShopDraftForm", () => {
       expect(screen.queryByLabelText("Add photo")).not.toBeInTheDocument();
     });
 
-    it("uploads a photo, requires alt text, and saves the reference", async () => {
+    it("uploads a selected photo only when saving and saves its reference", async () => {
       const { save, uploadPhoto } = setupPhotos();
 
       choose();
       const alt = await screen.findByLabelText("Alternative text for photo 1");
-      expect(uploadPhoto).toHaveBeenCalledWith(photo);
+      expect(uploadPhoto).not.toHaveBeenCalled();
       type("Alternative text for photo 1", "Front counter");
       expect(alt).toHaveValue("Front counter");
       fireEvent.click(screen.getByRole("button", { name: "Save draft" }));
@@ -216,19 +216,67 @@ describe("ShopDraftForm", () => {
           photos: [{ id: "p1", alt: "Front counter", variants }],
         }),
       );
+      expect(uploadPhoto).toHaveBeenCalledWith(photo);
     });
 
     it("shows upload failures without adding a photo", async () => {
-      setupPhotos({ ok: false, message: "Photos must be 10 MB or smaller." });
+      const { save } = setupPhotos({
+        ok: false,
+        message: "Photos must be 10 MB or smaller.",
+      });
 
       choose();
+      fireEvent.click(screen.getByRole("button", { name: "Save draft" }));
 
       expect(await screen.findByRole("alert")).toHaveTextContent(
         "Photos must be 10 MB or smaller.",
       );
       expect(
-        screen.queryByLabelText("Alternative text for photo 1"),
-      ).not.toBeInTheDocument();
+        screen.getByLabelText("Alternative text for photo 1"),
+      ).toBeVisible();
+      expect(save).not.toHaveBeenCalled();
+    });
+
+    it("reuses uploaded photos after a later upload fails and preserves the logo", async () => {
+      const uploadPhoto = vi
+        .fn()
+        .mockResolvedValueOnce({ ok: true, photo: { id: "p1", variants } })
+        .mockResolvedValueOnce({ ok: false, message: "Upload failed." })
+        .mockResolvedValueOnce({
+          ok: true,
+          photo: {
+            id: "p2",
+            variants: [{ width: 480, height: 320, key: "photos/p2/480.webp" }],
+          },
+        });
+      const save = vi.fn(async () => ({ ok: true }) as SaveOutcome);
+      render(<ShopDraftForm save={save} uploadPhoto={uploadPhoto} />);
+      choose();
+      choose();
+      const logo = screen.getByLabelText("Company logo");
+      const firstOption = screen.getByRole("option", { name: "Photo 1" });
+      fireEvent.change(logo, {
+        target: { value: firstOption.getAttribute("value") },
+      });
+
+      fireEvent.click(screen.getByRole("button", { name: "Save draft" }));
+      expect(await screen.findByRole("alert")).toHaveTextContent(
+        "Upload failed.",
+      );
+      expect(save).not.toHaveBeenCalled();
+      expect(logo).toHaveValue("p1");
+      fireEvent.click(screen.getByRole("button", { name: "Save draft" }));
+      await waitFor(() => expect(save).toHaveBeenCalledOnce());
+      expect(uploadPhoto).toHaveBeenCalledTimes(3);
+      expect(save).toHaveBeenCalledWith(
+        expect.objectContaining({
+          logoPhotoId: "p1",
+          photos: [
+            expect.objectContaining({ id: "p1" }),
+            expect.objectContaining({ id: "p2" }),
+          ],
+        }),
+      );
     });
 
     it("removes a photo and saves without it", async () => {
@@ -278,7 +326,7 @@ describe("ShopDraftForm", () => {
       ).toBeVisible();
     });
 
-    it("ignores an empty file selection and disables adding while uploading", async () => {
+    it("ignores an empty selection and disables adding while saving", async () => {
       let finish: (outcome: PhotoUploadOutcome) => void = () => undefined;
       const uploadPhoto = vi.fn(
         () =>
@@ -294,15 +342,15 @@ describe("ShopDraftForm", () => {
       expect(uploadPhoto).not.toHaveBeenCalled();
 
       choose();
+      expect(uploadPhoto).not.toHaveBeenCalled();
+      fireEvent.click(screen.getByRole("button", { name: "Save draft" }));
       await waitFor(() =>
         expect(screen.getByLabelText("Add photo")).toBeDisabled(),
       );
-      expect(screen.getByRole("status")).toHaveTextContent(
-        "Uploading photo...",
-      );
       finish({ ok: true, photo: { id: "p1", variants } });
-      await screen.findByLabelText("Alternative text for photo 1");
-      expect(screen.getByLabelText("Add photo")).toBeEnabled();
+      await waitFor(() =>
+        expect(screen.getByLabelText("Add photo")).toBeEnabled(),
+      );
     });
   });
 });

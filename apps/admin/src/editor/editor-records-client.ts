@@ -3,6 +3,7 @@ import type { PhotoValue } from "./ShopDraftForm";
 export interface EditorLocationRecord {
   readonly id: string;
   readonly published: boolean;
+  readonly cityId: string;
   readonly type: string;
   readonly streetLine1: string;
   readonly streetLine2: string;

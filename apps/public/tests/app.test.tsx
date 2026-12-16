@@ -261,6 +261,21 @@ describe("public application scaffold", () => {
       expect(image).not.toHaveAttribute("srcset");
     });
 
+    it("shows a decorative Coffee Map logo when the shop has no photos", () => {
+      vi.stubEnv("VITE_PUBLIC_PHOTO_BASE_URL", "https://photos.example.test");
+      const { container } = render(
+        <ShopDetailContent
+          data={{
+            ok: true,
+            shop: { ...shop, details: { name: "Photo Shop" } },
+          }}
+        />,
+      );
+      const image = container.querySelector("img");
+      expect(image).toHaveAttribute("alt", "");
+      expect(image?.getAttribute("src")).toContain("clt-coffee-map-logo");
+    });
+
     it("renders responsive images with alt text when delivery is configured", () => {
       vi.stubEnv("VITE_PUBLIC_PHOTO_BASE_URL", "https://photos.example.test");
       render(<ShopDetailContent data={{ ok: true, shop }} />, {
@@ -341,13 +356,19 @@ describe("public application scaffold", () => {
       expect(screen.queryByRole("img", { name: "Front counter" })).toBeNull();
     });
 
-    it("omits photos but keeps the details when delivery is not configured", () => {
+    it("shows the fallback and keeps details when delivery is not configured", () => {
       vi.stubEnv("VITE_PUBLIC_PHOTO_BASE_URL", "");
-      render(<ShopDetailContent data={{ ok: true, shop }} />, {
-        container: document,
-      });
+      const { container } = render(
+        <ShopDetailContent data={{ ok: true, shop }} />,
+        {
+          container: document,
+        },
+      );
 
       expect(screen.queryByRole("img")).not.toBeInTheDocument();
+      expect(container.querySelector("img")?.getAttribute("src")).toContain(
+        "clt-coffee-map-logo",
+      );
       expect(screen.getByRole("heading", { name: "Photo Shop" })).toBeVisible();
     });
   });

@@ -6,9 +6,11 @@ export type PublicationAction =
 
 export type PublicationOutcome =
   | { readonly ok: true }
-  | { readonly ok: false; readonly message: string };
+  | { readonly ok: false; readonly message: string; readonly saved?: true };
 
-async function unavailableMessage(response: Response): Promise<string> {
+async function unavailableOutcome(
+  response: Response,
+): Promise<PublicationOutcome> {
   try {
     const body: unknown = await response.json();
     if (
@@ -17,7 +19,12 @@ async function unavailableMessage(response: Response): Promise<string> {
       "error" in body &&
       body.error === "photo-delivery-pending"
     ) {
-      return "The change was saved, but photos could not be delivered. Reload the page and select Retry photo delivery.";
+      return {
+        ok: false,
+        saved: true,
+        message:
+          "The change was saved, but photos could not be delivered. Select Retry photo delivery.",
+      };
     }
     if (
       typeof body === "object" &&
@@ -25,12 +32,21 @@ async function unavailableMessage(response: Response): Promise<string> {
       "error" in body &&
       body.error === "public-update-pending"
     ) {
-      return "The change was saved, but the public update could not be triggered. Try again later.";
+      return {
+        ok: false,
+        saved: true,
+        message:
+          "The change was saved, but the public update could not be triggered. The public site may not reflect this change.",
+      };
     }
   } catch {
     // A non-JSON response does not establish whether the change was saved.
   }
-  return "Publication or the public update could not be completed. Check the current status and try again later.";
+  return {
+    ok: false,
+    message:
+      "Publication or the public update could not be completed. Check the current status and try again later.",
+  };
 }
 
 export async function updateLocationPublication(
@@ -82,10 +98,7 @@ export async function updateLocationPublication(
               : "This location could not be published.",
       };
     case 503:
-      return {
-        ok: false,
-        message: await unavailableMessage(response),
-      };
+      return unavailableOutcome(response);
     default:
       return {
         ok: false,

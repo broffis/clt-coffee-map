@@ -436,3 +436,8 @@ img {
   max-width: 100%;
   height: auto;
 }
+
+.shop-detail-placeholder {
+  display: block;
+  width: min(100%, 18rem);
+}

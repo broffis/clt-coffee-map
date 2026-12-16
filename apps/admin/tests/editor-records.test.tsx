@@ -83,6 +83,7 @@ describe("editor records endpoint", () => {
             {
               id: "loc-1",
               published: false,
+              cityId: "city",
               type: "cafe",
               streetLine1: "",
               streetLine2: "",

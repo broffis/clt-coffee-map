@@ -24,10 +24,14 @@ export function LocationDraftForm({
   save,
   shops,
   initialValues = EMPTY,
+  formId,
+  onBusyChange,
 }: {
   readonly save: (values: LocationDraftValues) => Promise<SaveOutcome>;
   readonly shops: readonly { readonly id: string; readonly name: string }[];
   readonly initialValues?: LocationDraftValues;
+  readonly formId?: string;
+  readonly onBusyChange?: (busy: boolean) => void;
 }) {
   const prefix = useId();
   const [errors, setErrors] = useState<
@@ -41,18 +45,28 @@ export function LocationDraftForm({
     defaultValues: defaults,
     onSubmit: async ({ value }) => {
       setSaved(false);
-      const outcome = await save(value);
-      if (outcome.ok) {
-        setErrors({});
-        setSaved(true);
-        setDefaults(value);
-        form.reset(value);
-        return;
+      onBusyChange?.(true);
+      try {
+        const outcome = await save(value);
+        if (outcome.ok) {
+          setErrors({});
+          setSaved(true);
+          setDefaults(value);
+          form.reset(value);
+          return;
+        }
+        setErrors({
+          ...outcome.errors,
+          ...(outcome.message === undefined ? {} : { form: outcome.message }),
+        });
+      } catch (error) {
+        console.error("Location draft save failed", error);
+        setErrors({
+          form: "The save outcome is uncertain. Check the draft before retrying.",
+        });
+      } finally {
+        onBusyChange?.(false);
       }
-      setErrors({
-        ...outcome.errors,
-        ...(outcome.message === undefined ? {} : { form: outcome.message }),
-      });
     },
   });
   const dirty = useStore(form.store, (state) => state.isDirty);
@@ -133,6 +147,8 @@ export function LocationDraftForm({
 
   return (
     <form
+      id={formId}
+      className="location-draft-form"
       aria-label="Location draft"
       noValidate
       onSubmit={(event) => {
@@ -140,27 +156,31 @@ export function LocationDraftForm({
         void form.handleSubmit();
       }}
     >
-      <p>* Required field</p>
-      {field("shopId", "Shop", "select", [
-        { value: "", label: "Select a shop" },
-        ...shops.map((shop) => ({ value: shop.id, label: shop.name })),
-      ])}
-      {field(
-        "type",
-        "Type",
-        "select",
-        TYPES.map((type) => ({ value: type, label: type })),
-      )}
-      {field("streetLine1", "Street address")}
-      {field("streetLine2", "Street address line 2")}
-      {field("postalCode", "Postal code")}
-      {field("latitude", "Latitude")}
-      {field("longitude", "Longitude")}
-      {field("website", "Location website")}
+      <fieldset disabled={submitting}>
+        <p>* Required field</p>
+        {field("shopId", "Shop", "select", [
+          { value: "", label: "Select a shop" },
+          ...shops.map((shop) => ({ value: shop.id, label: shop.name })),
+        ])}
+        {field(
+          "type",
+          "Type",
+          "select",
+          TYPES.map((type) => ({ value: type, label: type })),
+        )}
+        {field("streetLine1", "Street address")}
+        {field("streetLine2", "Street address line 2")}
+        {field("postalCode", "Postal code")}
+        {field("latitude", "Latitude")}
+        {field("longitude", "Longitude")}
+        {field("website", "Location website")}
+      </fieldset>
       {errors.form !== undefined && <p role="alert">{errors.form}</p>}
-      <button type="submit" disabled={submitting}>
-        {submitting ? "Saving..." : "Save location"}
-      </button>
+      {formId === undefined && (
+        <button type="submit" disabled={submitting}>
+          {submitting ? "Saving..." : "Save location"}
+        </button>
+      )}
       {saved && <p role="status">Location saved.</p>}
     </form>
   );

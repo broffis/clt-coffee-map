@@ -1,5 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { formatLocation } from "../../discovery";
+import { fallbackImage } from "../../fallback-image";
 import {
   loadPublicShop,
   type PublicDetailData,
@@ -37,6 +38,7 @@ export function ShopDetailContent({ data }: { data: PublicDetailData }) {
     );
   }
 
+  const photos = readPublicPhotos(data.shop.details, publicPhotoBaseUrl());
   return (
     <main>
       <p>
@@ -46,8 +48,18 @@ export function ShopDetailContent({ data }: { data: PublicDetailData }) {
       {typeof data.shop.details.description === "string" ? (
         <p>{data.shop.details.description}</p>
       ) : null}
-      {readPublicPhotos(data.shop.details, publicPhotoBaseUrl()).map(
-        (photo) => (
+      {photos.length === 0 ? (
+        <img
+          className="shop-detail-placeholder"
+          src={fallbackImage}
+          alt=""
+          width={1080}
+          height={1080}
+          loading="lazy"
+          decoding="async"
+        />
+      ) : (
+        photos.map((photo) => (
           <img
             key={photo.id}
             src={photo.src}
@@ -59,7 +71,7 @@ export function ShopDetailContent({ data }: { data: PublicDetailData }) {
             loading="lazy"
             decoding="async"
           />
-        ),
+        ))
       )}
       <p>
         {data.shop.locations.length}{" "}

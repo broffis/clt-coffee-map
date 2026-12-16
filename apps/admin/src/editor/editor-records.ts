@@ -37,6 +37,7 @@ export async function handleEditorRecords(
           ({ id, draft, published }) => ({
             id,
             published: published !== null,
+            cityId: draft.cityId,
             type: draft.type,
             streetLine1: draft.address?.streetLine1 ?? "",
             streetLine2: draft.address?.streetLine2 ?? "",
