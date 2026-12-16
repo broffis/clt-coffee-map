@@ -18,6 +18,7 @@ import { Route as ApiAdminPhotosRouteImport } from './routes/api.admin.photos'
 import { Route as ApiAdminPublicationRouteImport } from './routes/api.admin.publication'
 import { Route as ApiAdminShopsRouteImport } from './routes/api.admin.shops'
 import { Route as ApiAdminSuggestionsRouteImport } from './routes/api.admin.suggestions'
+import { Route as ApiAdminVerificationRouteImport } from './routes/api.admin.verification'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -64,6 +65,11 @@ const ApiAdminSuggestionsRoute = ApiAdminSuggestionsRouteImport.update({
   path: '/api/admin/suggestions',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiAdminVerificationRoute = ApiAdminVerificationRouteImport.update({
+  id: '/api/admin/verification',
+  path: '/api/admin/verification',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -75,6 +81,7 @@ export interface FileRoutesByFullPath {
   '/api/admin/publication': typeof ApiAdminPublicationRoute
   '/api/admin/shops': typeof ApiAdminShopsRoute
   '/api/admin/suggestions': typeof ApiAdminSuggestionsRoute
+  '/api/admin/verification': typeof ApiAdminVerificationRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -86,6 +93,7 @@ export interface FileRoutesByTo {
   '/api/admin/publication': typeof ApiAdminPublicationRoute
   '/api/admin/shops': typeof ApiAdminShopsRoute
   '/api/admin/suggestions': typeof ApiAdminSuggestionsRoute
+  '/api/admin/verification': typeof ApiAdminVerificationRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -98,6 +106,7 @@ export interface FileRoutesById {
   '/api/admin/publication': typeof ApiAdminPublicationRoute
   '/api/admin/shops': typeof ApiAdminShopsRoute
   '/api/admin/suggestions': typeof ApiAdminSuggestionsRoute
+  '/api/admin/verification': typeof ApiAdminVerificationRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -111,6 +120,7 @@ export interface FileRouteTypes {
     | '/api/admin/publication'
     | '/api/admin/shops'
     | '/api/admin/suggestions'
+    | '/api/admin/verification'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -122,6 +132,7 @@ export interface FileRouteTypes {
     | '/api/admin/publication'
     | '/api/admin/shops'
     | '/api/admin/suggestions'
+    | '/api/admin/verification'
   id:
     | '__root__'
     | '/'
@@ -133,6 +144,7 @@ export interface FileRouteTypes {
     | '/api/admin/publication'
     | '/api/admin/shops'
     | '/api/admin/suggestions'
+    | '/api/admin/verification'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -145,6 +157,7 @@ export interface RootRouteChildren {
   ApiAdminPublicationRoute: typeof ApiAdminPublicationRoute
   ApiAdminShopsRoute: typeof ApiAdminShopsRoute
   ApiAdminSuggestionsRoute: typeof ApiAdminSuggestionsRoute
+  ApiAdminVerificationRoute: typeof ApiAdminVerificationRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -212,6 +225,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiAdminSuggestionsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/admin/verification': {
+      id: '/api/admin/verification'
+      path: '/api/admin/verification'
+      fullPath: '/api/admin/verification'
+      preLoaderRoute: typeof ApiAdminVerificationRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -225,6 +245,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiAdminPublicationRoute: ApiAdminPublicationRoute,
   ApiAdminShopsRoute: ApiAdminShopsRoute,
   ApiAdminSuggestionsRoute: ApiAdminSuggestionsRoute,
+  ApiAdminVerificationRoute: ApiAdminVerificationRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

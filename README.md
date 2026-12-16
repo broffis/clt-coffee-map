@@ -436,7 +436,8 @@ The server generates location IDs and applies the region and city from
 creates a location. If either is missing, creating a location reports the
 editor as unavailable; editing existing locations keeps their region and city.
 Ordinary editor saves need no privileges beyond the shop and location
-collections; the initial import requires one additional collection below.
+collections; the initial import and confirmation workflow require additional
+collections as described below.
 
 The initial reviewed JSON import creates unpublished drafts only. It requires
 an approved `shop:edit` session and an empty shop/location database; it cannot
@@ -473,6 +474,33 @@ to manual review, separately from any source-provided social links. If the
 result is uncertain, inspect the database before retrying.
 Coordinate precision also needs review before publishing; private draft import
 does not establish license compliance or production readiness.
+
+### Private verification confirmations
+
+The admin editor can record an approved editor's personal confirmation that
+loaded shops are open or that a location's displayed address and coordinates
+are correct. Select the actual confirmation date and review the prompt before
+recording it. **Confirm all shops open** includes shops hidden by filters; it
+confirms shops, not every branch. Location confirmations are separate.
+The server rejects dates later than its current UTC date, which can differ from
+the browser's local date around midnight.
+
+Confirmations are append-only snapshots in the private `verificationEvents`
+collection, with the reviewed values, confirmation date, recording timestamp,
+and authenticated reviewer ID. They do not replace original source attribution,
+clear historical provisional notes, or publish a draft. A later change may make
+a snapshot stale; compare it with the current record before relying on it. The
+history view shows only the latest 200 entries. The editor-write Atlas credential
+needs `find` and `insert` on `verificationEvents`; creation of the collection
+may require additional provisioning permission. Do not grant the public
+credential access. Back up this collection alongside curated data; no automatic
+retention or deletion process is implemented.
+
+Bulk shop confirmations are written one at a time and stop on the first
+failure. The UI reports how many succeeded. A network or server error can leave
+the last write uncertain; check confirmation history before retrying. Repeating
+a confirmation creates another history entry. Verify permissions, backup, and
+the workflow in an isolated environment before using it on a live dataset.
 
 The public shell displays a site-wide source notice with direct OpenStreetMap
 ODbL and Overture attribution links, plus a link to the prerendered

@@ -15,6 +15,11 @@ import type {
   PublicationOutcome,
 } from "./publication-client";
 import { ShopDraftForm, type ShopDraftValues } from "./ShopDraftForm";
+import type {
+  VerificationEvent,
+  VerificationInput,
+  VerificationOutcome,
+} from "./verification-client";
 
 type Selection =
   | {
@@ -35,6 +40,11 @@ type State =
   | { readonly status: "failed"; readonly message: string }
   | { readonly status: "ready"; readonly records: EditorRecords };
 
+function localDate(): string {
+  const now = new Date();
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+}
+
 function describeLocation(location: EditorLocationRecord): string {
   return location.streetLine1 === ""
     ? location.type
@@ -49,6 +59,8 @@ export function EditorWorkspace({
   loadCandidates,
   reviewCandidate,
   uploadPhoto,
+  verify,
+  loadHistory,
 }: {
   readonly load: () => Promise<LoadOutcome>;
   readonly saveShop: (
@@ -63,6 +75,11 @@ export function EditorWorkspace({
     action: PublicationAction,
   ) => Promise<PublicationOutcome>;
   readonly uploadPhoto?: (file: File) => Promise<PhotoUploadOutcome>;
+  readonly verify?: (input: VerificationInput) => Promise<VerificationOutcome>;
+  readonly loadHistory?: () => Promise<
+    | { readonly ok: true; readonly events: readonly VerificationEvent[] }
+    | { readonly ok: false; readonly message: string }
+  >;
   readonly loadCandidates?: () => Promise<CandidateLoadOutcome>;
   readonly reviewCandidate?: (
     candidateId: string,
@@ -79,6 +96,15 @@ export function EditorWorkspace({
   const [shopSaving, setShopSaving] = useState(false);
   const [locationSaving, setLocationSaving] = useState(false);
   const [locationSaveMessage, setLocationSaveMessage] = useState("");
+  const [verificationDate, setVerificationDate] = useState(localDate);
+  const [verificationBusy, setVerificationBusy] = useState(false);
+  const [verificationMessage, setVerificationMessage] = useState<{
+    readonly ok: boolean;
+    readonly text: string;
+  } | null>(null);
+  const [verificationHistory, setVerificationHistory] = useState<
+    readonly VerificationEvent[] | null
+  >(null);
   const [shopStatus, setShopStatus] = useState("");
   const [locationStatus, setLocationStatus] = useState("");
   const [locationType, setLocationType] = useState("");
@@ -287,6 +313,123 @@ export function EditorWorkspace({
   }
 
   const { shops } = state.records;
+  async function showHistory(): Promise<void> {
+    if (loadHistory === undefined) return;
+    setVerificationMessage(null);
+    setVerificationBusy(true);
+    try {
+      const result = await loadHistory();
+      if (result.ok) setVerificationHistory(result.events);
+      else setVerificationMessage({ ok: false, text: result.message });
+    } catch (error) {
+      console.error("Could not load confirmation history", error);
+      setVerificationMessage({
+        ok: false,
+        text: "Confirmation history could not be loaded.",
+      });
+    } finally {
+      setVerificationBusy(false);
+    }
+  }
+  async function confirmShopsOpen(): Promise<void> {
+    if (
+      verify === undefined ||
+      !window.confirm(
+        `Confirm all ${shops.length} loaded shops were open on ${verificationDate} based on your personal knowledge? This includes shops hidden by filters.`,
+      )
+    )
+      return;
+    setVerificationMessage(null);
+    setVerificationBusy(true);
+    let completed = 0;
+    try {
+      for (const shop of shops) {
+        const outcome = await verify({
+          kind: "shop-open",
+          id: shop.id,
+          name: shop.name,
+          verifiedOn: verificationDate,
+        });
+        if (!outcome.ok) {
+          setVerificationMessage({
+            ok: false,
+            text: `${completed} of ${shops.length} shops confirmed. ${shop.name}: ${outcome.message}`,
+          });
+          return;
+        }
+        completed += 1;
+      }
+      setVerificationMessage({
+        ok: true,
+        text: `${completed} of ${shops.length} shops confirmed open.`,
+      });
+    } catch (error) {
+      console.error("Shop verification failed", error);
+      setVerificationMessage({
+        ok: false,
+        text: `${completed} of ${shops.length} shops confirmed. The next outcome is uncertain; check confirmation history before retrying.`,
+      });
+    } finally {
+      setVerificationBusy(false);
+    }
+  }
+
+  async function confirmLocation(
+    shopId: string,
+    shopName: string,
+    location: EditorLocationRecord,
+  ): Promise<void> {
+    if (
+      verify === undefined ||
+      location.streetLine1 === "" ||
+      location.latitude === "" ||
+      location.longitude === ""
+    )
+      return;
+    const latitude = Number(location.latitude);
+    const longitude = Number(location.longitude);
+    if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) return;
+    const address = {
+      streetLine1: location.streetLine1,
+      streetLine2: location.streetLine2 || null,
+      postalCode: location.postalCode || null,
+    };
+    if (
+      !window.confirm(
+        `Confirm from personal knowledge on ${verificationDate}:\n${shopName}\n${[address.streetLine1, address.streetLine2, location.cityId, address.postalCode].filter(Boolean).join(", ")}\n${latitude}, ${longitude}`,
+      )
+    )
+      return;
+    setVerificationMessage(null);
+    setVerificationBusy(true);
+    try {
+      const outcome = await verify({
+        kind: "location",
+        id: location.id,
+        shopId,
+        cityId: location.cityId,
+        verifiedOn: verificationDate,
+        address,
+        coordinates: { latitude, longitude },
+      });
+      setVerificationMessage(
+        outcome.ok
+          ? {
+              ok: true,
+              text: `Address and coordinates confirmed for ${location.streetLine1}.`,
+            }
+          : { ok: false, text: outcome.message },
+      );
+    } catch (error) {
+      console.error("Location verification failed", error);
+      setVerificationMessage({
+        ok: false,
+        text: "The confirmation outcome is uncertain; check confirmation history before retrying.",
+      });
+    } finally {
+      setVerificationBusy(false);
+    }
+  }
   const locations = shops.flatMap((shop) => shop.locations);
   const cities = [
     ...new Set([...locations.map((location) => location.cityId), city]),
@@ -338,6 +481,71 @@ export function EditorWorkspace({
         </button>
       </div>
       {locationSaveMessage !== "" && <p role="status">{locationSaveMessage}</p>}
+      {verify !== undefined && shops.length > 0 && (
+        <div>
+          <label>
+            Confirmation date
+            <input
+              type="date"
+              value={verificationDate}
+              max={localDate()}
+              onChange={(event) => setVerificationDate(event.target.value)}
+            />
+          </label>
+          <button
+            type="button"
+            disabled={verificationBusy || verificationDate === ""}
+            onClick={() => void confirmShopsOpen()}
+          >
+            {verificationBusy
+              ? "Recording confirmations..."
+              : "Confirm all shops open"}
+          </button>
+          <p>
+            Records your personal confirmation for every loaded shop, including
+            those hidden by filters.
+          </p>
+        </div>
+      )}
+      {loadHistory !== undefined && (
+        <div>
+          <button
+            type="button"
+            disabled={verificationBusy}
+            onClick={() => void showHistory()}
+          >
+            View confirmation history
+          </button>
+          {verificationHistory !== null && (
+            <section aria-label="Recent confirmations">
+              <p>
+                These are the most recent 200 recorded snapshots; records may
+                have changed since confirmation.
+              </p>
+              {verificationHistory.length === 0 ? (
+                <p>No confirmations recorded.</p>
+              ) : (
+                <ul>
+                  {verificationHistory.map((event) => (
+                    <li key={event._id}>
+                      {event.kind === "shop-open"
+                        ? `${event.name}: shop open`
+                        : `${[event.address.streetLine1, event.address.streetLine2, event.cityId, event.address.postalCode].filter(Boolean).join(", ")}: ${event.coordinates.latitude}, ${event.coordinates.longitude} (location ${event.locationId}, shop ${event.shopId})`}
+                      {" — "}
+                      {event.verifiedOn}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+          )}
+        </div>
+      )}
+      {verificationMessage !== null && (
+        <p role={verificationMessage.ok ? "status" : "alert"}>
+          {verificationMessage.text}
+        </p>
+      )}
       {candidateState?.status === "unavailable" && (
         <p role="alert">{candidateState.message}</p>
       )}
@@ -605,6 +813,26 @@ export function EditorWorkspace({
                           </span>
                         </div>
                         <div className="location-card__actions">
+                          {verify !== undefined &&
+                            location.streetLine1 !== "" &&
+                            location.latitude !== "" &&
+                            location.longitude !== "" && (
+                              <button
+                                type="button"
+                                disabled={
+                                  verificationBusy || verificationDate === ""
+                                }
+                                onClick={() =>
+                                  void confirmLocation(
+                                    shop.id,
+                                    shop.name,
+                                    location,
+                                  )
+                                }
+                              >
+                                Confirm address and coordinates
+                              </button>
+                            )}
                           <button
                             type="button"
                             aria-label={`Edit location ${describeLocation(location)}`}

@@ -11,6 +11,10 @@ import { saveLocationDraftRequest } from "../editor/location-draft-client";
 import { uploadPhotoRequest } from "../editor/photo-upload-client";
 import { updateLocationPublication } from "../editor/publication-client";
 import { saveShopDraftRequest } from "../editor/shop-draft-client";
+import {
+  loadVerificationHistory,
+  sendVerification,
+} from "../editor/verification-client";
 import { ReviewedImport } from "../imports/ReviewedImport";
 import { uploadReviewedImport } from "../imports/reviewed-import-client";
 import { SuggestionInbox } from "../suggestions/SuggestionInbox";
@@ -101,6 +105,8 @@ export function Home() {
           updatePublication={updateLocationPublication}
           loadCandidates={loadCandidateRequest}
           reviewCandidate={reviewCandidateRequest}
+          verify={sendVerification}
+          loadHistory={loadVerificationHistory}
         />
       </Show>
     </main>

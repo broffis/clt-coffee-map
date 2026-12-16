@@ -11,6 +11,11 @@ import type { SaveOutcome } from "../src/editor/draft-request";
 import { EditorWorkspace } from "../src/editor/EditorWorkspace";
 import type { LoadOutcome } from "../src/editor/editor-records-client";
 import type { PublicationOutcome } from "../src/editor/publication-client";
+import type {
+  VerificationEvent,
+  VerificationInput,
+  VerificationOutcome,
+} from "../src/editor/verification-client";
 
 const records = {
   shops: [
@@ -45,6 +50,11 @@ function setup(
     updatePublication?: () => Promise<PublicationOutcome>;
     loadCandidates?: () => Promise<CandidateLoadOutcome>;
     reviewCandidate?: () => Promise<SaveOutcome>;
+    verify?: (input: VerificationInput) => Promise<VerificationOutcome>;
+    loadHistory?: () => Promise<
+      | { ok: true; events: readonly VerificationEvent[] }
+      | { ok: false; message: string }
+    >;
   } = {},
 ) {
   const load = vi.fn(options.load ?? (async () => ({ ok: true, records })));
@@ -63,6 +73,8 @@ function setup(
       updatePublication={updatePublication as never}
       loadCandidates={options.loadCandidates as never}
       reviewCandidate={options.reviewCandidate as never}
+      verify={options.verify}
+      loadHistory={options.loadHistory}
     />,
   );
   return { load, saveShop, saveLocation, updatePublication };
@@ -115,6 +127,126 @@ describe("EditorWorkspace", () => {
     expect(
       screen.getByRole("article", { name: "Location 1 Main St" }),
     ).toHaveClass("location-card");
+  });
+
+  it("records shop and location confirmations only after explicit review", async () => {
+    const verify = vi.fn(async () => ({ ok: true as const }));
+    const confirm = vi
+      .spyOn(window, "confirm")
+      .mockReturnValueOnce(false)
+      .mockReturnValue(true);
+    setup({ verify });
+    fireEvent.change(await screen.findByLabelText("Confirmation date"), {
+      target: { value: "2026-12-16" },
+    });
+    fireEvent.click(
+      await screen.findByRole("button", { name: /confirm all shops open/i }),
+    );
+    expect(verify).not.toHaveBeenCalled();
+    fireEvent.click(
+      screen.getByRole("button", { name: /confirm all shops open/i }),
+    );
+    await waitFor(() =>
+      expect(verify).toHaveBeenCalledWith({
+        kind: "shop-open",
+        id: "s1",
+        name: "Bean There",
+        verifiedOn: "2026-12-16",
+      }),
+    );
+    expect(await screen.findByText(/1 of 1 shops confirmed/i)).toBeVisible();
+    fireEvent.click(
+      screen.getByRole("button", { name: /confirm address and coordinates/i }),
+    );
+    await waitFor(() =>
+      expect(verify).toHaveBeenCalledWith({
+        kind: "location",
+        id: "l1",
+        shopId: "s1",
+        cityId: "Charlotte",
+        verifiedOn: "2026-12-16",
+        address: {
+          streetLine1: "1 Main St",
+          streetLine2: null,
+          postalCode: "28202",
+        },
+        coordinates: { latitude: 35.2, longitude: -80.8 },
+      }),
+    );
+    expect(confirm).toHaveBeenCalledTimes(3);
+    confirm.mockRestore();
+  });
+
+  it("shows recorded confirmation snapshots without treating them as current values", async () => {
+    setup({
+      loadHistory: async () => ({
+        ok: true,
+        events: [
+          {
+            _id: "v1",
+            kind: "shop-open",
+            shopId: "s1",
+            name: "Old name",
+            verifiedOn: "2026-12-16",
+            recordedAt: "2026-12-16T21:00:00Z",
+          },
+          {
+            _id: "v2",
+            kind: "location",
+            shopId: "s1",
+            locationId: "l1",
+            cityId: "Charlotte",
+            address: {
+              streetLine1: "1 Main St",
+              streetLine2: "Suite 2",
+              postalCode: "28202",
+            },
+            coordinates: { latitude: 35, longitude: -80 },
+            verifiedOn: "2026-12-16",
+            recordedAt: "2026-12-16T21:01:00Z",
+          },
+        ],
+      }),
+    });
+
+    fireEvent.click(
+      await screen.findByRole("button", { name: "View confirmation history" }),
+    );
+    expect(await screen.findByText(/Old name.*2026-12-16/)).toBeVisible();
+    expect(
+      screen.getByText(/1 Main St, Suite 2, Charlotte, 28202.*35, -80/),
+    ).toBeVisible();
+    expect(screen.getByText(/snapshots.*may have changed/i)).toBeVisible();
+  });
+
+  it("reports partial shop confirmation failures without claiming completion", async () => {
+    vi.spyOn(window, "confirm").mockReturnValueOnce(true);
+    const verify = vi
+      .fn()
+      .mockResolvedValueOnce({ ok: true })
+      .mockResolvedValueOnce({
+        ok: false,
+        message: "The confirmation outcome is uncertain.",
+      });
+    setup({
+      verify,
+      load: async () => ({
+        ok: true,
+        records: {
+          shops: [
+            records.shops[0],
+            { ...records.shops[0], id: "s2", name: "Second" },
+          ],
+        },
+      }),
+    });
+    fireEvent.click(
+      await screen.findByRole("button", { name: /confirm all shops open/i }),
+    );
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "1 of 2 shops confirmed. Second: The confirmation outcome is uncertain.",
+    );
+    expect(verify).toHaveBeenCalledTimes(2);
   });
 
   it("combines shop and location filters without hiding unfiltered empty shops", async () => {
