@@ -6,6 +6,10 @@ Product scope is in [ROADMAP.md](ROADMAP.md), accepted
 choices are in [the ADRs](docs/decisions/), and contribution requirements are in
 [CONTRIBUTING.md](.github/CONTRIBUTING.md).
 
+See the [project glossary](docs/glossary.md) for product, data, and technical
+terminology, and the [data dictionary](docs/data-dictionary.md) for record
+fields and their meanings.
+
 See the [service provisioning checklist](docs/service-provisioning.md) for
 remaining development and production setup across Atlas, Clerk, storage, and
 hosting. The GitHub Project remains the work-status tracker.
@@ -533,6 +537,8 @@ authentication. The current public API uses
 `public, max-age=60, s-maxage=300, stale-while-revalidate=600` for successful
 reads and `no-store` for failures; these are freshness bounds, not an
 instant purge guarantee.
+
+### Bulk publication
 
 The signed-in admin workspace also offers **Preview publish all** and
 **Preview unpublish all**. Both include records hidden by filters and require
