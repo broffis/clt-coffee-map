@@ -11,12 +11,15 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as ApiAdminAccessRouteImport } from './routes/api.admin.access'
+import { Route as ApiAdminBulkPublicationRouteImport } from './routes/api.admin.bulk-publication'
 import { Route as ApiAdminCandidatesRouteImport } from './routes/api.admin.candidates'
+import { Route as ApiAdminImportRouteImport } from './routes/api.admin.import'
 import { Route as ApiAdminLocationsRouteImport } from './routes/api.admin.locations'
 import { Route as ApiAdminPhotosRouteImport } from './routes/api.admin.photos'
 import { Route as ApiAdminPublicationRouteImport } from './routes/api.admin.publication'
 import { Route as ApiAdminShopsRouteImport } from './routes/api.admin.shops'
 import { Route as ApiAdminSuggestionsRouteImport } from './routes/api.admin.suggestions'
+import { Route as ApiAdminVerificationRouteImport } from './routes/api.admin.verification'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -28,9 +31,19 @@ const ApiAdminAccessRoute = ApiAdminAccessRouteImport.update({
   path: '/api/admin/access',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiAdminBulkPublicationRoute = ApiAdminBulkPublicationRouteImport.update({
+  id: '/api/admin/bulk-publication',
+  path: '/api/admin/bulk-publication',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiAdminCandidatesRoute = ApiAdminCandidatesRouteImport.update({
   id: '/api/admin/candidates',
   path: '/api/admin/candidates',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiAdminImportRoute = ApiAdminImportRouteImport.update({
+  id: '/api/admin/import',
+  path: '/api/admin/import',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiAdminLocationsRoute = ApiAdminLocationsRouteImport.update({
@@ -58,80 +71,106 @@ const ApiAdminSuggestionsRoute = ApiAdminSuggestionsRouteImport.update({
   path: '/api/admin/suggestions',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiAdminVerificationRoute = ApiAdminVerificationRouteImport.update({
+  id: '/api/admin/verification',
+  path: '/api/admin/verification',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/api/admin/access': typeof ApiAdminAccessRoute
+  '/api/admin/bulk-publication': typeof ApiAdminBulkPublicationRoute
   '/api/admin/candidates': typeof ApiAdminCandidatesRoute
+  '/api/admin/import': typeof ApiAdminImportRoute
   '/api/admin/locations': typeof ApiAdminLocationsRoute
   '/api/admin/photos': typeof ApiAdminPhotosRoute
   '/api/admin/publication': typeof ApiAdminPublicationRoute
   '/api/admin/shops': typeof ApiAdminShopsRoute
   '/api/admin/suggestions': typeof ApiAdminSuggestionsRoute
+  '/api/admin/verification': typeof ApiAdminVerificationRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/api/admin/access': typeof ApiAdminAccessRoute
+  '/api/admin/bulk-publication': typeof ApiAdminBulkPublicationRoute
   '/api/admin/candidates': typeof ApiAdminCandidatesRoute
+  '/api/admin/import': typeof ApiAdminImportRoute
   '/api/admin/locations': typeof ApiAdminLocationsRoute
   '/api/admin/photos': typeof ApiAdminPhotosRoute
   '/api/admin/publication': typeof ApiAdminPublicationRoute
   '/api/admin/shops': typeof ApiAdminShopsRoute
   '/api/admin/suggestions': typeof ApiAdminSuggestionsRoute
+  '/api/admin/verification': typeof ApiAdminVerificationRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/api/admin/access': typeof ApiAdminAccessRoute
+  '/api/admin/bulk-publication': typeof ApiAdminBulkPublicationRoute
   '/api/admin/candidates': typeof ApiAdminCandidatesRoute
+  '/api/admin/import': typeof ApiAdminImportRoute
   '/api/admin/locations': typeof ApiAdminLocationsRoute
   '/api/admin/photos': typeof ApiAdminPhotosRoute
   '/api/admin/publication': typeof ApiAdminPublicationRoute
   '/api/admin/shops': typeof ApiAdminShopsRoute
   '/api/admin/suggestions': typeof ApiAdminSuggestionsRoute
+  '/api/admin/verification': typeof ApiAdminVerificationRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
     | '/api/admin/access'
+    | '/api/admin/bulk-publication'
     | '/api/admin/candidates'
+    | '/api/admin/import'
     | '/api/admin/locations'
     | '/api/admin/photos'
     | '/api/admin/publication'
     | '/api/admin/shops'
     | '/api/admin/suggestions'
+    | '/api/admin/verification'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/api/admin/access'
+    | '/api/admin/bulk-publication'
     | '/api/admin/candidates'
+    | '/api/admin/import'
     | '/api/admin/locations'
     | '/api/admin/photos'
     | '/api/admin/publication'
     | '/api/admin/shops'
     | '/api/admin/suggestions'
+    | '/api/admin/verification'
   id:
     | '__root__'
     | '/'
     | '/api/admin/access'
+    | '/api/admin/bulk-publication'
     | '/api/admin/candidates'
+    | '/api/admin/import'
     | '/api/admin/locations'
     | '/api/admin/photos'
     | '/api/admin/publication'
     | '/api/admin/shops'
     | '/api/admin/suggestions'
+    | '/api/admin/verification'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   ApiAdminAccessRoute: typeof ApiAdminAccessRoute
+  ApiAdminBulkPublicationRoute: typeof ApiAdminBulkPublicationRoute
   ApiAdminCandidatesRoute: typeof ApiAdminCandidatesRoute
+  ApiAdminImportRoute: typeof ApiAdminImportRoute
   ApiAdminLocationsRoute: typeof ApiAdminLocationsRoute
   ApiAdminPhotosRoute: typeof ApiAdminPhotosRoute
   ApiAdminPublicationRoute: typeof ApiAdminPublicationRoute
   ApiAdminShopsRoute: typeof ApiAdminShopsRoute
   ApiAdminSuggestionsRoute: typeof ApiAdminSuggestionsRoute
+  ApiAdminVerificationRoute: typeof ApiAdminVerificationRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -150,11 +189,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiAdminAccessRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/admin/bulk-publication': {
+      id: '/api/admin/bulk-publication'
+      path: '/api/admin/bulk-publication'
+      fullPath: '/api/admin/bulk-publication'
+      preLoaderRoute: typeof ApiAdminBulkPublicationRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/admin/candidates': {
       id: '/api/admin/candidates'
       path: '/api/admin/candidates'
       fullPath: '/api/admin/candidates'
       preLoaderRoute: typeof ApiAdminCandidatesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/admin/import': {
+      id: '/api/admin/import'
+      path: '/api/admin/import'
+      fullPath: '/api/admin/import'
+      preLoaderRoute: typeof ApiAdminImportRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/admin/locations': {
@@ -192,18 +245,28 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiAdminSuggestionsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/admin/verification': {
+      id: '/api/admin/verification'
+      path: '/api/admin/verification'
+      fullPath: '/api/admin/verification'
+      preLoaderRoute: typeof ApiAdminVerificationRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   ApiAdminAccessRoute: ApiAdminAccessRoute,
+  ApiAdminBulkPublicationRoute: ApiAdminBulkPublicationRoute,
   ApiAdminCandidatesRoute: ApiAdminCandidatesRoute,
+  ApiAdminImportRoute: ApiAdminImportRoute,
   ApiAdminLocationsRoute: ApiAdminLocationsRoute,
   ApiAdminPhotosRoute: ApiAdminPhotosRoute,
   ApiAdminPublicationRoute: ApiAdminPublicationRoute,
   ApiAdminShopsRoute: ApiAdminShopsRoute,
   ApiAdminSuggestionsRoute: ApiAdminSuggestionsRoute,
+  ApiAdminVerificationRoute: ApiAdminVerificationRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

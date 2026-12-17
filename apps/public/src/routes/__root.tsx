@@ -4,6 +4,7 @@ import {
   Outlet,
   Scripts,
 } from "@tanstack/react-router";
+import { DataAttribution } from "../data-attribution";
 import type { ReactNode } from "react";
 import "../styles.css";
 
@@ -29,6 +30,7 @@ function RootDocument({ children }: { children: ReactNode }) {
       </head>
       <body>
         {children}
+        <DataAttribution />
         <Scripts />
       </body>
     </html>

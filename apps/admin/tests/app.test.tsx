@@ -64,6 +64,12 @@ describe("admin sign-in", () => {
     expect(inbox.load).toHaveBeenCalled();
   });
 
+  it("offers reviewed import only after sign-in", async () => {
+    session.signedIn = true;
+    await renderAdmin();
+    expect(await screen.findByLabelText("Reviewed import JSON")).toBeVisible();
+  });
+
   it.each([
     [200, /admin access is approved/i],
     [401, /sign in again/i],

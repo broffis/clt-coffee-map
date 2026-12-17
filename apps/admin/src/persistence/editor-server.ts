@@ -1,17 +1,16 @@
 import "@tanstack/react-start/server-only";
+import type { Db } from "mongodb";
 import { readMongoWriteConfig } from "./mongo-config";
 import {
   createMongoClient,
   createMongoConnection,
   type MongoConnection,
 } from "./mongo-connection";
-import {
-  createMongoRepositories,
-  type MongoDatabase,
-} from "./mongo-repositories";
+import { createMongoRepositories, run } from "./mongo-repositories";
 import type { Repositories } from "./repositories";
+import { createVerificationRepository } from "./verification-mongo";
 
-let connection: MongoConnection<MongoDatabase> | undefined;
+let connection: MongoConnection<Db> | undefined;
 
 // Resolved per call so missing credentials surface as a persistence error
 // from the handler instead of failing at import time.
@@ -50,9 +49,43 @@ export const serverEditorRepositories: Pick<
 };
 
 async function repositories(): Promise<Repositories> {
+  return createMongoRepositories(await database());
+}
+
+async function database(): Promise<Db> {
   connection ??= createMongoConnection(
     readMongoWriteConfig(process.env),
     createMongoClient,
   );
-  return createMongoRepositories(await connection.getDatabase());
+  return connection.getDatabase();
+}
+
+export const serverVerificationRepository = createVerificationRepository(
+  async (collection, filter) => {
+    return run(async () => {
+      const document = await (await database())
+        .collection<{ _id: string }>(collection)
+        .findOne(filter);
+      return document !== null;
+    });
+  },
+  async (event) => {
+    await run(async () => {
+      await (await database())
+        .collection<{ _id: string }>("verificationEvents")
+        .insertOne(event);
+    });
+  },
+  () => crypto.randomUUID(),
+);
+
+export async function listRecentVerifications() {
+  return run(async () =>
+    (await database())
+      .collection("verificationEvents")
+      .find({})
+      .sort({ recordedAt: -1 })
+      .limit(200)
+      .toArray(),
+  );
 }

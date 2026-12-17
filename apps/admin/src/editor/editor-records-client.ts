@@ -1,8 +1,12 @@
 import type { PhotoValue } from "./ShopDraftForm";
+import type { RegularHours } from "../domain/hours";
 
 export interface EditorLocationRecord {
   readonly id: string;
   readonly published: boolean;
+  readonly cityId: string;
+  readonly regionId: string;
+  readonly neighborhoodId: string | null;
   readonly type: string;
   readonly streetLine1: string;
   readonly streetLine2: string;
@@ -10,6 +14,8 @@ export interface EditorLocationRecord {
   readonly latitude: string;
   readonly longitude: string;
   readonly website: string;
+  readonly hoursInfoUrl: string;
+  readonly regularHours: RegularHours | null;
 }
 
 export interface EditorShopRecord {
@@ -24,6 +30,7 @@ export interface EditorShopRecord {
 
 export interface EditorRecords {
   readonly shops: readonly EditorShopRecord[];
+  readonly geography: Readonly<Record<string, readonly string[]>> | null;
 }
 
 export type LoadOutcome =

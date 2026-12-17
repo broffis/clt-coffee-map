@@ -44,10 +44,78 @@ async function setup() {
     draft: details,
     published: null,
   });
-  return { repositories, deps: { access, repositories, verifier: verified } };
+  return {
+    repositories,
+    deps: {
+      access,
+      repositories,
+      verifier: verified,
+      geography: { region: ["city"] },
+    },
+  };
 }
 
 describe("editor records endpoint", () => {
+  it("returns existing hours and geography for editing", async () => {
+    const { repositories, deps } = await setup();
+    const regularHours = {
+      timeZone: "America/New_York",
+      source: { url: "https://shop.example/hours", verifiedOn: "2026-01-01" },
+      days: {
+        monday: { status: "closed" as const },
+        tuesday: { status: "unknown" as const },
+        wednesday: { status: "unknown" as const },
+        thursday: { status: "unknown" as const },
+        friday: { status: "unknown" as const },
+        saturday: { status: "unknown" as const },
+        sunday: { status: "unknown" as const },
+      },
+    };
+    await repositories.locations.save({
+      id: "loc-1",
+      shopId: "shop-1",
+      published: null,
+      draft: {
+        ...details,
+        hoursInfoUrl: "https://shop.example/hours",
+        regularHours,
+      },
+    });
+    const response = await handleEditorRecords(deps, request);
+    expect(await response.json()).toMatchObject({
+      geography: { region: ["city"] },
+      shops: [
+        {
+          locations: [
+            {
+              regionId: "region",
+              cityId: "city",
+              regularHours,
+              hoursInfoUrl: "https://shop.example/hours",
+            },
+          ],
+        },
+      ],
+    });
+  });
+
+  it("keeps records accessible and reports unavailable geography configuration", async () => {
+    const { deps } = await setup();
+    const response = await handleEditorRecords(
+      {
+        ...deps,
+        get geography(): never {
+          throw new PersistenceError("configuration", "invalid geography");
+        },
+      },
+      request,
+    );
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({
+      geography: null,
+      shops: [{ id: "shop-1" }],
+    });
+  });
   it("returns the draft logo selection for editing", async () => {
     const { repositories, deps } = await setup();
     const shop = await repositories.shops.get("shop-1");
@@ -72,6 +140,7 @@ describe("editor records endpoint", () => {
     expect(response.status).toBe(200);
     expect(response.headers.get("Cache-Control")).toBe("private, no-store");
     expect(await response.json()).toEqual({
+      geography: { region: ["city"] },
       shops: [
         {
           id: "shop-1",
@@ -83,6 +152,9 @@ describe("editor records endpoint", () => {
             {
               id: "loc-1",
               published: false,
+              cityId: "city",
+              regionId: "region",
+              neighborhoodId: null,
               type: "cafe",
               streetLine1: "",
               streetLine2: "",
@@ -90,6 +162,8 @@ describe("editor records endpoint", () => {
               latitude: "",
               longitude: "",
               website: "",
+              hoursInfoUrl: "",
+              regularHours: null,
             },
           ],
         },

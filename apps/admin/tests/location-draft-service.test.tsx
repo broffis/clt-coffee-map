@@ -41,11 +41,202 @@ async function setup() {
       verifier,
       newId: () => "loc-new",
       defaults: { regionId: "region-default", cityId: "city-default" },
+      geography: {
+        "region-default": ["city-default", "city-other"],
+        "region-second": ["city-south"],
+      },
     },
   };
 }
 
 describe("saveLocationDraft", () => {
+  it("saves verified weekly hours with split and overnight periods", async () => {
+    const { repositories, deps } = await setup();
+    const regularHours = {
+      timeZone: "America/New_York",
+      source: { url: "https://shop.example/hours", verifiedOn: "2026-01-01" },
+      days: {
+        monday: {
+          status: "open",
+          periods: [
+            { opensAt: "08:00", closesAt: "12:00", closesNextDay: false },
+            { opensAt: "22:00", closesAt: "02:00", closesNextDay: true },
+          ],
+        },
+        tuesday: { status: "unknown" },
+        wednesday: { status: "closed" },
+        thursday: { status: "unknown" },
+        friday: { status: "unknown" },
+        saturday: { status: "unknown" },
+        sunday: { status: "unknown" },
+      },
+    };
+    const result = await saveLocationDraft(deps, request, {
+      ...input,
+      regularHours,
+      hoursInfoUrl: "https://shop.example/hours",
+    });
+    expect(result).toEqual({ ok: true, id: "loc-new" });
+    expect((await repositories.locations.get("loc-new"))?.draft).toMatchObject({
+      regularHours,
+      hoursInfoUrl: "https://shop.example/hours",
+    });
+  });
+
+  it.each([
+    { regularHours: { days: {} } },
+    { regularHours: { timeZone: "America/New_York", source: null, days: {} } },
+    { hoursInfoUrl: "http://insecure.example" },
+  ])("rejects invalid hours data without writing: %j", async (change) => {
+    const { repositories, deps } = await setup();
+    const result = await saveLocationDraft(deps, request, {
+      ...input,
+      ...change,
+    });
+    expect(result.ok).toBe(false);
+    expect(await repositories.locations.listByShop("shop-1")).toEqual([]);
+  });
+
+  it("saves a configured city and its region without publishing the change", async () => {
+    const { repositories, deps } = await setup();
+    await saveLocationDraft(deps, request, input);
+    const before = await repositories.locations.get("loc-new");
+    if (before === null) throw new Error("Missing location.");
+    await repositories.locations.save({ ...before, published: before.draft });
+
+    expect(
+      await saveLocationDraft(deps, request, {
+        ...input,
+        id: "loc-new",
+        regionId: "region-second",
+        cityId: "city-south",
+      }),
+    ).toEqual({ ok: true, id: "loc-new" });
+    const saved = await repositories.locations.get("loc-new");
+    expect(saved?.draft).toMatchObject({
+      regionId: "region-second",
+      cityId: "city-south",
+    });
+    expect(saved?.published).toEqual(before.draft);
+  });
+
+  it("rejects a city outside the selected configured region", async () => {
+    const { repositories, deps } = await setup();
+    expect(
+      await saveLocationDraft(deps, request, {
+        ...input,
+        regionId: "region-second",
+        cityId: "city-other",
+      }),
+    ).toMatchObject({ ok: false, errors: { cityId: expect.any(String) } });
+    expect(await repositories.locations.listByShop("shop-1")).toEqual([]);
+  });
+
+  it("rejects inherited object keys as configured regions", async () => {
+    const { deps } = await setup();
+    expect(
+      await saveLocationDraft(deps, request, {
+        ...input,
+        regionId: "constructor",
+        cityId: "city-other",
+      }),
+    ).toMatchObject({ ok: false, errors: { cityId: expect.any(String) } });
+  });
+
+  it("preserves an existing city even if configuration is unavailable", async () => {
+    const { repositories, deps } = await setup();
+    await saveLocationDraft(deps, request, input);
+    const result = await saveLocationDraft(
+      {
+        ...deps,
+        get geography(): never {
+          throw new Error("Geography should not be read.");
+        },
+      },
+      request,
+      {
+        ...input,
+        id: "loc-new",
+        regionId: "region-default",
+        cityId: "city-default",
+      },
+    );
+    expect(result).toEqual({ ok: true, id: "loc-new" });
+    expect((await repositories.locations.get("loc-new"))?.draft.cityId).toBe(
+      "city-default",
+    );
+  });
+
+  it("requires confirmation before clearing a neighborhood when changing city", async () => {
+    const { repositories, deps } = await setup();
+    await saveLocationDraft(deps, request, input);
+    const before = await repositories.locations.get("loc-new");
+    if (before === null) throw new Error("Missing location.");
+    await repositories.locations.save({
+      ...before,
+      draft: { ...before.draft, neighborhoodId: "neighborhood-1" },
+    });
+
+    const change = {
+      ...input,
+      id: "loc-new",
+      regionId: "region-default",
+      cityId: "city-other",
+    };
+    expect(await saveLocationDraft(deps, request, change)).toMatchObject({
+      ok: false,
+      errors: { cityId: expect.any(String) },
+    });
+    expect(
+      (await repositories.locations.get("loc-new"))?.draft.neighborhoodId,
+    ).toBe("neighborhood-1");
+    expect(
+      await saveLocationDraft(deps, request, {
+        ...change,
+        clearNeighborhood: true,
+      }),
+    ).toEqual({ ok: true, id: "loc-new" });
+    expect((await repositories.locations.get("loc-new"))?.draft).toMatchObject({
+      cityId: "city-other",
+      neighborhoodId: null,
+    });
+  });
+  it("keeps historical source metadata explicit when a city is changed", async () => {
+    const { repositories, deps } = await setup();
+    await saveLocationDraft(deps, request, input);
+    const location = await repositories.locations.get("loc-new");
+    if (location === null) throw new Error("Missing location.");
+    await repositories.locations.save({
+      ...location,
+      draft: {
+        ...location.draft,
+        sources: [
+          {
+            name: "Original source",
+            url: null,
+            recordId: null,
+            release: null,
+            license: null,
+            verifiedOn: null,
+            fields: ["cityId", "address"],
+            verificationNote: "Earlier note.",
+          },
+        ],
+      },
+    });
+    await saveLocationDraft(deps, request, {
+      ...input,
+      id: "loc-new",
+      regionId: "region-default",
+      cityId: "city-other",
+    });
+    expect(
+      (await repositories.locations.get("loc-new"))?.draft.sources?.[0],
+    ).toMatchObject({
+      name: "Original source",
+      verificationNote: expect.stringMatching(/Earlier note.*historical/i),
+    });
+  });
   it("creates an unpublished draft with server-side region defaults", async () => {
     const { repositories, deps } = await setup();
 

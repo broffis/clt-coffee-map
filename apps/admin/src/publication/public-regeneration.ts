@@ -1,8 +1,15 @@
-export interface PublicRegenerationRequest {
-  readonly action: "publish-location" | "unpublish-location" | "republish-shop";
-  readonly shopId: string;
-  readonly locationId?: string;
-}
+export type PublicRegenerationRequest =
+  | {
+      readonly action:
+        | "publish-location"
+        | "unpublish-location"
+        | "republish-shop";
+      readonly shopId: string;
+      readonly locationId?: string;
+    }
+  | {
+      readonly action: "bulk-publish" | "bulk-unpublish";
+    };
 
 export class PublicRegenerationError extends Error {
   constructor() {

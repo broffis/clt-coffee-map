@@ -1,5 +1,5 @@
 import { useForm, useStore } from "@tanstack/react-form";
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import type { SaveOutcome } from "./draft-request";
 import type { PhotoUploadOutcome, UploadedPhoto } from "./photo-upload-client";
 
@@ -16,6 +16,11 @@ export interface ShopDraftValues {
   readonly logoPhotoId?: string;
 }
 
+type EditablePhoto = PhotoValue | { id: string; alt: string; file: File };
+type EditableValues = Omit<ShopDraftValues, "photos"> & {
+  readonly photos: readonly EditablePhoto[];
+};
+
 type FieldName = "name" | "website";
 
 const EMPTY: ShopDraftValues = { name: "", website: "", photos: [] };
@@ -24,37 +29,88 @@ export function ShopDraftForm({
   save,
   uploadPhoto,
   initialValues = EMPTY,
+  formId,
+  onBusyChange,
 }: {
   readonly save: (values: ShopDraftValues) => Promise<SaveOutcome>;
   readonly uploadPhoto?: (file: File) => Promise<PhotoUploadOutcome>;
   readonly initialValues?: ShopDraftValues;
+  readonly formId?: string;
+  readonly onBusyChange?: (busy: boolean) => void;
 }) {
   const prefix = useId();
+  const photoSequence = useRef(0);
   const [errors, setErrors] = useState<
     Partial<Record<FieldName | "photos" | "logoPhotoId" | "form", string>>
   >({});
-  const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
   // Saved values become the new defaults so re-renders do not reset the form.
-  const [defaults, setDefaults] = useState(initialValues);
+  const [defaults, setDefaults] = useState<EditableValues>(initialValues);
 
   const form = useForm({
     defaultValues: defaults,
     onSubmit: async ({ value }) => {
       setSaved(false);
-      const outcome = await save(value);
-      if (outcome.ok) {
-        setErrors({});
-        setSaved(true);
-        setDefaults(value);
-        form.reset(value);
-        return;
+      setUploadError(null);
+      onBusyChange?.(true);
+      try {
+        let photos = [...value.photos];
+        let logoPhotoId = value.logoPhotoId;
+        for (const photo of value.photos) {
+          if (!("file" in photo)) {
+            continue;
+          }
+          if (uploadPhoto === undefined) {
+            setUploadError("Photo upload is unavailable.");
+            return;
+          }
+          const result = await uploadPhoto(photo.file);
+          if (!result.ok) {
+            setUploadError(result.message);
+            return;
+          }
+          const uploaded = { ...result.photo, alt: photo.alt };
+          photos = photos.map((item) =>
+            item.id === photo.id ? uploaded : item,
+          );
+          form.setFieldValue("photos", photos);
+          if (logoPhotoId === photo.id) {
+            logoPhotoId = uploaded.id;
+            form.setFieldValue("logoPhotoId", logoPhotoId);
+          }
+        }
+        const uploadedPhotos = photos.map((photo) => {
+          if ("file" in photo) {
+            throw new Error("A selected photo was not uploaded.");
+          }
+          return photo;
+        });
+        const savedValues: ShopDraftValues = {
+          ...value,
+          photos: uploadedPhotos,
+          ...(logoPhotoId === undefined ? {} : { logoPhotoId }),
+        };
+        const outcome = await save(savedValues);
+        if (outcome.ok) {
+          setErrors({});
+          setSaved(true);
+          setDefaults(savedValues);
+          form.reset(savedValues);
+          return;
+        }
+        setErrors({
+          ...outcome.errors,
+          ...(outcome.message === undefined ? {} : { form: outcome.message }),
+        });
+      } catch (error) {
+        console.error("Shop draft save failed", error);
+        setErrors({
+          form: "The save outcome is uncertain. Check the draft before retrying.",
+        });
+      } finally {
+        onBusyChange?.(false);
       }
-      setErrors({
-        ...outcome.errors,
-        ...(outcome.message === undefined ? {} : { form: outcome.message }),
-      });
     },
   });
   const dirty = useStore(form.store, (state) => state.isDirty);
@@ -69,33 +125,19 @@ export function ShopDraftForm({
     return () => window.removeEventListener("beforeunload", warn);
   }, [dirty]);
 
-  async function addPhoto(
-    file: File | undefined,
-    add: (photo: PhotoValue) => void,
-  ): Promise<void> {
-    if (file === undefined || uploadPhoto === undefined) {
-      return;
-    }
-    setSaved(false);
-    setUploadError(null);
-    setUploading(true);
-    const outcome = await uploadPhoto(file);
-    setUploading(false);
-    if (outcome.ok) {
-      add({ ...outcome.photo, alt: "" });
-    } else {
-      setUploadError(outcome.message);
-    }
-  }
-
   function photos() {
     return (
       <form.Field name="photos">
         {(api) => (
           <fieldset>
             <legend>Photos</legend>
+            <p>
+              Photos upload when you save. If saving fails, uploaded files may
+              remain in storage.
+            </p>
             {api.state.value.map((photo, index) => (
               <div key={photo.id}>
+                {"file" in photo && <p>{photo.file.name}</p>}
                 <label htmlFor={`${prefix}-photo-${photo.id}`}>
                   {`Alternative text for photo ${index + 1}`}
                 </label>
@@ -167,17 +209,26 @@ export function ShopDraftForm({
               id={`${prefix}-add-photo`}
               type="file"
               accept="image/jpeg,image/png,image/webp"
-              disabled={uploading}
+              disabled={submitting}
               onChange={(event) => {
                 const input = event.target;
-                void addPhoto(input.files?.[0], (photo) =>
-                  api.handleChange([...api.state.value, photo]),
-                ).finally(() => {
-                  input.value = "";
-                });
+                const file = input.files?.[0];
+                if (file !== undefined) {
+                  photoSequence.current += 1;
+                  setSaved(false);
+                  setUploadError(null);
+                  api.handleChange([
+                    ...api.state.value,
+                    {
+                      id: `${prefix}-pending-${photoSequence.current}`,
+                      file,
+                      alt: "",
+                    },
+                  ]);
+                }
+                input.value = "";
               }}
             />
-            {uploading && <p role="status">Uploading photo...</p>}
             {uploadError !== null && <p role="alert">{uploadError}</p>}
             {errors.photos !== undefined && <p role="alert">{errors.photos}</p>}
           </fieldset>
@@ -221,6 +272,8 @@ export function ShopDraftForm({
 
   return (
     <form
+      id={formId}
+      className="shop-draft-form"
       aria-label="Shop draft"
       noValidate
       onSubmit={(event) => {
@@ -228,14 +281,18 @@ export function ShopDraftForm({
         void form.handleSubmit();
       }}
     >
-      <p>* Required field</p>
-      {field("name", "Shop name")}
-      {field("website", "Website", "url")}
-      {uploadPhoto !== undefined && photos()}
+      <fieldset disabled={submitting}>
+        <p>* Required field</p>
+        {field("name", "Shop name")}
+        {field("website", "Website", "url")}
+        {uploadPhoto !== undefined && photos()}
+      </fieldset>
       {errors.form !== undefined && <p role="alert">{errors.form}</p>}
-      <button type="submit" disabled={submitting}>
-        {submitting ? "Saving..." : "Save draft"}
-      </button>
+      {formId === undefined && (
+        <button type="submit" disabled={submitting}>
+          {submitting ? "Saving..." : "Save draft"}
+        </button>
+      )}
       {saved && <p role="status">Draft saved.</p>}
     </form>
   );

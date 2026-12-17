@@ -11,6 +11,10 @@ const values = {
   latitude: "35.2",
   longitude: "-80.8",
   website: "",
+  regionId: "region",
+  cityId: "city",
+  hoursInfoUrl: "",
+  regularHours: null,
 };
 
 afterEach(() => {

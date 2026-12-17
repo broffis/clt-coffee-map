@@ -48,7 +48,7 @@ dependencies have caused this locally.
 
 ## Workspace and boundaries
 
-- `apps/public`: TanStack Start public app. The homepage is prerendered.
+- `apps/public`: TanStack Start public app. The homepage and data-licenses page are prerendered.
 - `apps/admin`: independent TanStack Start app with Clerk sign-in, server
   authorization, shop editing, and a private suggestion inbox.
 - `packages/suggestions`: shared submission validation and private inbox types.
@@ -80,7 +80,7 @@ Run these from the repository root:
 | `pnpm test apps/public/tests/app.test.tsx -t "account-free"` | Run one named test |
 | `pnpm test:watch` | Watch unit/integration tests |
 | `pnpm test:coverage` | Combined unit/integration coverage with a 90% branch gate |
-| `pnpm build` | Build both apps and prerender the public homepage |
+| `pnpm build` | Build both apps and prerender the public homepage and data-licenses page |
 
 Coverage includes all first-party `apps/*/src/**/*.{ts,tsx}`, even unimported
 files; only generated route trees and declarations are excluded. The initial
@@ -429,13 +429,96 @@ are never published by this endpoint. The server generates shop IDs; a
 request-supplied ID may only edit an existing shop and is otherwise rejected.
 Locations are saved with `POST /api/admin/locations` and listed with
 `GET /api/admin/shops` (requires `private:read`), which return draft values only.
-The editor's core location fields are shop, type, street address, postal code,
-coordinates and a location website; hours and details are not yet editable.
-The server generates location IDs and applies the region and city from
-`DEFAULT_REGION_ID` and `DEFAULT_CITY_ID` (never from the client) when it
-creates a location. If either is missing, creating a location reports the
-editor as unavailable; editing existing locations keeps their region and city.
-The editor user needs no privileges beyond the shop and location collections.
+The location editor includes region and city, address, coordinates, website,
+hours information URL, and regular weekly hours. Configure
+`IMPORT_ALLOWED_GEOGRAPHY` (described below) to select region/city pairs; the
+server validates changes against it. An unchanged existing pair is preserved
+even if not configured. Changing city or region requires confirmation to clear
+an existing neighborhood assignment. If geography configuration is unavailable,
+the editor reports it and existing locations remain viewable.
+
+Hours distinguish unknown days from closed days and require a time zone, a
+shop-controlled HTTPS source, and the actual verification date. A blank opening
+and closing time means unknown; a partial period is rejected. Existing split and
+overnight periods are preserved, but their entry controls are disabled for now.
+Review hours every three months. Saving changes only the draft; publication is
+separate, and the public UI does not yet display hours.
+The server generates location IDs and still requires `DEFAULT_REGION_ID` and
+`DEFAULT_CITY_ID` when creating a location for compatibility with existing
+clients. If either is missing, creation reports the editor as unavailable.
+Ordinary editor saves need no privileges beyond the shop and location
+collections; the initial import and confirmation workflow require additional
+collections as described below.
+
+The initial reviewed JSON import creates unpublished drafts only. It requires
+an approved `shop:edit` session and an empty shop/location database; it cannot
+update existing records. Configure `IMPORT_ALLOWED_GEOGRAPHY` on the admin
+server as a JSON object mapping allowed region IDs to city ID arrays, for
+example `{"region-a":["city-a","city-b"]}`. The server rejects relationships
+not in that configuration. The editor-write database user also needs
+read/write access to the private `importBatches` collection: its reservation
+prevents concurrent or repeated initial imports. The reservation, shops, and
+locations are written in one MongoDB transaction; transaction support and
+permissions must be verified for the target deployment. A completed
+reservation is not removed automatically. The empty-database check does not
+prevent ordinary editor writes from racing the import; stop all other writes
+during the import.
+
+Before running this importer against any target database, review provenance,
+verification metadata, source-license obligations, transaction behavior,
+permissions, and the intended geography IDs. It only supports an initial
+import; do not retry an uncertain or completed import without investigating
+the database state.
+
+Choose a private reviewed preview in the admin interface and select **Import
+unpublished drafts**. Never upload an unreviewed extract, include credentials
+in the file, or expose the preview publicly. The importer keeps source
+references and reviewed verification metadata, rejects unknown geographic IDs
+and missing source licenses, and does not publish. An edited address must be
+represented explicitly in a candidate's `proposed.address` object so it is not
+attributed to the source extract. When a reviewed location comes from a
+different location than the matched source record, set its `location_source`
+to `manual_review`; set a group's `name_source` to `manual_review` when its
+shop name was edited. These markers describe provenance, not factual
+verification. A website differing from the original source URLs is attributed
+to manual review, separately from any source-provided social links. If the
+result is uncertain, inspect the database before retrying.
+Coordinate precision also needs review before publishing; private draft import
+does not establish license compliance or production readiness.
+
+### Private verification confirmations
+
+The admin editor can record an approved editor's personal confirmation that
+loaded shops are open or that a location's displayed address and coordinates
+are correct. Select the actual confirmation date and review the prompt before
+recording it. **Confirm all shops open** includes shops hidden by filters; it
+confirms shops, not every branch. Location confirmations are separate.
+The server rejects dates later than its current UTC date, which can differ from
+the browser's local date around midnight.
+
+Confirmations are append-only snapshots in the private `verificationEvents`
+collection, with the reviewed values, confirmation date, recording timestamp,
+and authenticated reviewer ID. They do not replace original source attribution,
+clear historical provisional notes, or publish a draft. A later change may make
+a snapshot stale; compare it with the current record before relying on it. The
+history view shows only the latest 200 entries. The editor-write Atlas credential
+needs `find` and `insert` on `verificationEvents`; creation of the collection
+may require additional provisioning permission. Do not grant the public
+credential access. Back up this collection alongside curated data; no automatic
+retention or deletion process is implemented.
+
+Bulk shop confirmations are written one at a time and stop on the first
+failure. The UI reports how many succeeded. A network or server error can leave
+the last write uncertain; check confirmation history before retrying. Repeating
+a confirmation creates another history entry. Verify permissions, backup, and
+the workflow in an isolated environment before using it on a live dataset.
+
+The public shell displays a site-wide source notice with direct OpenStreetMap
+ODbL and Overture attribution links, plus a link to the prerendered
+`/data-licenses` page. Keep the notice adjacent to public directory and map
+output; the data-licenses page must not be the only attribution. Review
+applicable license and notice requirements before publishing data.
+
 Publishing a location or republishing shared shop details saves the Atlas
 snapshot first, then POSTs a server-only publication event to the configured
 `PUBLIC_REGENERATION_WEBHOOK_URL`. The URL must be HTTPS and is never exposed
@@ -450,6 +533,35 @@ authentication. The current public API uses
 `public, max-age=60, s-maxage=300, stale-while-revalidate=600` for successful
 reads and `no-store` for failures; these are freshness bounds, not an
 instant purge guarantee.
+
+The signed-in admin workspace also offers **Preview publish all** and
+**Preview unpublish all**. Both include records hidden by filters and require
+current `shop:publish` permission for preview and execution. Preview lists
+affected IDs; confirmation rechecks that the database matches the preview.
+Bulk publish validates every draft, then replaces all shop and location
+snapshots, including shop snapshots without locations. Any invalid draft
+prevents all database changes. Bulk unpublish clears published location
+snapshots but retains shop snapshots; shops without a published location are
+not publicly visible.
+
+Bulk database changes use MongoDB bulk writes in a transaction; verify
+transaction support, permissions, runtime limits, and recovery in an isolated
+environment before use. Stop all other edits and publishing during preview and
+execution: MongoDB snapshot isolation alone does not prevent concurrent new
+records from being omitted. A changed preview is rejected, but the operation
+is not a lock against other writers. The transaction does not include photo
+delivery or regeneration. After a successful bulk publish, photo variants for
+shops with locations are copied once per shop; a failure reports the shops
+whose delivery remains pending and does not trigger regeneration. Individual
+photo delivery retries also trigger regeneration, so check readiness first.
+After successful delivery, or after bulk unpublish, a single webhook event
+`{"action":"bulk-publish"}` or `{"action":"bulk-unpublish"}` is sent.
+The deployment hook must explicitly accept these events; compatibility and
+the public refresh remain unverified. A failed hook leaves database changes
+saved and the public site potentially stale. Network or transaction errors
+can leave the outcome uncertain; inspect records, delivery, and deployment
+status before retrying. No automatic rollback or bulk recovery tool exists.
+
 State-changing requests to admin route handlers (not only server functions)
 must pass origin validation: requests that are cross-site, from another
 origin, or without `Sec-Fetch-Site`/`Origin`/`Referer` headers are rejected

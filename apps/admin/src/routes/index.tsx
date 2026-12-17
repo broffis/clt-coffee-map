@@ -5,12 +5,19 @@ import {
   loadCandidateRequest,
   reviewCandidateRequest,
 } from "../editor/candidate-client";
+import { requestBulkPublication } from "../editor/bulk-publication-client";
 import { EditorWorkspace } from "../editor/EditorWorkspace";
 import { loadEditorRecordsRequest } from "../editor/editor-records-client";
 import { saveLocationDraftRequest } from "../editor/location-draft-client";
 import { uploadPhotoRequest } from "../editor/photo-upload-client";
 import { updateLocationPublication } from "../editor/publication-client";
 import { saveShopDraftRequest } from "../editor/shop-draft-client";
+import {
+  loadVerificationHistory,
+  sendVerification,
+} from "../editor/verification-client";
+import { ReviewedImport } from "../imports/ReviewedImport";
+import { uploadReviewedImport } from "../imports/reviewed-import-client";
 import { SuggestionInbox } from "../suggestions/SuggestionInbox";
 import {
   loadSuggestionsRequest,
@@ -24,6 +31,7 @@ export const Route = createFileRoute("/")({
 export function Home() {
   const [checking, setChecking] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
+  const [importVersion, setImportVersion] = useState(0);
 
   async function checkAccess() {
     setChecking(true);
@@ -85,7 +93,12 @@ export function Home() {
         />
         <h2>Shops and locations</h2>
         <p>Saving creates or updates unpublished drafts only.</p>
+        <ReviewedImport
+          upload={uploadReviewedImport}
+          onImported={() => setImportVersion((version) => version + 1)}
+        />
         <EditorWorkspace
+          key={importVersion}
           load={loadEditorRecordsRequest}
           saveShop={saveShopDraftRequest}
           uploadPhoto={uploadPhotoRequest}
@@ -93,6 +106,9 @@ export function Home() {
           updatePublication={updateLocationPublication}
           loadCandidates={loadCandidateRequest}
           reviewCandidate={reviewCandidateRequest}
+          verify={sendVerification}
+          loadHistory={loadVerificationHistory}
+          bulkPublication={requestBulkPublication}
         />
       </Show>
     </main>

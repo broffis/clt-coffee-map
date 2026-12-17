@@ -35,6 +35,58 @@ Suggestion setup and its empty-collection guard are documented in
 Track suggestions in [#56](https://github.com/broffis/clt-coffee-map/issues/56)
 and launch verification in [#57](https://github.com/broffis/clt-coffee-map/issues/57).
 
+### Backup planning
+
+The provisional recovery target is at most one week of shop-data changes.
+The current preference is to keep the Free cluster and develop portable
+encrypted exports to an encrypted external drive, retaining four weekly copies;
+no paid Atlas upgrade has been approved. A drive and its encryption, separate
+storage and recoverable key have not yet been verified. Four weekly copies
+normally span approximately three weeks from the newest to the oldest, not
+four full weeks of history. Recovery-time target, backup owner, and restore-test
+cadence remain open. Weekly backups alone do not guarantee the recovery target
+if backups fail; monitoring and a failure response are also needed.
+
+The recovery inventory includes `shops`, `locations`, `importBatches`,
+`adminAccess`, `adminAccessAudit`, and potentially `shopCandidates`. The
+separately configured suggestions database contains `visitorSuggestions` and
+`suggestionRateLimits`; decide their retention and recovery separately because
+suggestions may contain visitor contact details. Private and public photo
+objects require a separate media backup and recovery plan. Do not copy
+production private records to a test environment.
+
+MongoDB's [Database Tools](https://www.mongodb.com/docs/database-tools/mongodump/)
+can export documents, collection metadata, and indexes, but consistency during
+writes and destination compatibility require an explicit, tested procedure.
+Atlas Free does not support `mongodump --oplog` or `mongorestore --oplogReplay`;
+stop all relevant writes while exporting and verify the resulting copy before
+relying on it. Atlas database users and roles need a separate recovery plan.
+The existing application snapshot covers only shops and locations and its
+restore is not atomic; it is not a complete recovery solution.
+
+As documented on 2026-12-08, [Atlas Free cluster backups](https://www.mongodb.com/docs/atlas/backup/cloud-backup/free-cluster-backup/)
+are an optional private preview costing up to $3 per month per cluster, with
+daily snapshots and only four retained; availability depends on the account.
+Cancelling the subscription or deleting the cluster deletes its snapshots,
+so these snapshots are not an independent copy. A separately synchronized
+cluster would need retained historical copies, not just a latest-state mirror,
+to protect against unnoticed deletions or corruption.
+[Flex backups](https://www.mongodb.com/docs/atlas/backup/cloud-backup/flex-cluster-backup/)
+retain eight daily snapshots. Verify the actual tier, current prices, retention,
+restore permissions, and portability before selecting or enabling a service.
+Never enable a paid feature without discussing the cost. Track the recovery
+procedure and isolated restore rehearsal in [#121](https://github.com/broffis/clt-coffee-map/issues/121).
+
+On 2026-12-08, a disposable Docker container without network access ran MongoDB
+8.0.38 and Database Tools 100.20.1. Separate synthetic curated and suggestions
+databases were exported with `mongodump` and restored under new names on the
+same standalone server using `mongorestore`. All eight synthetic documents,
+collection inventories, indexes including a TTL index, shop/location and
+access/audit relationships, and unpublished status matched after restoration.
+The container and its temporary archives were removed. This was not an Atlas,
+permission, encryption, concurrent-write, production-data, media, or recovery
+time test. It does not establish an operational backup procedure.
+
 ## Clerk
 
 | Dev | Prod | Setup or verification |

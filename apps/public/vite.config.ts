@@ -29,7 +29,10 @@ export default defineConfig(({ mode }) => {
           retryCount: 0,
           failOnError: true,
         },
-        pages: [{ path: "/", prerender: { enabled: true } }],
+        pages: [
+          { path: "/", prerender: { enabled: true } },
+          { path: "/data-licenses", prerender: { enabled: true } },
+        ],
       }),
       viteReact(),
     ],
