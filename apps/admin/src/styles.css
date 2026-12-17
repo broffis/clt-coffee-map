@@ -245,6 +245,56 @@ main {
   font-size: 0.78rem;
 }
 
+.location-card summary {
+  cursor: pointer;
+  list-style: none;
+}
+
+.location-card summary::-webkit-details-marker {
+  display: none;
+}
+
+.location-card summary::after {
+  content: "+";
+  font-size: 1.2rem;
+}
+
+.location-card details[open] summary::after {
+  content: "-";
+}
+
+@supports (interpolate-size: allow-keywords) and selector(details::details-content) {
+  .location-card details {
+    interpolate-size: allow-keywords;
+  }
+
+  .location-card details::details-content {
+    block-size: 0;
+    overflow: clip;
+    transition:
+      block-size 200ms ease,
+      content-visibility 200ms allow-discrete;
+  }
+
+  .location-card details[open]::details-content {
+    block-size: auto;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .location-card details::details-content {
+      transition: none;
+    }
+  }
+}
+
+.location-card__details {
+  overflow-wrap: anywhere;
+}
+
+.location-card__hours {
+  padding-left: 1.25rem;
+}
+
 .admin-modal {
   box-sizing: border-box;
   width: min(36rem, calc(100% - 2rem));

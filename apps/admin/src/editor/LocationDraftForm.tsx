@@ -2,6 +2,7 @@ import { useForm, useStore } from "@tanstack/react-form";
 import { useEffect, useId, useState } from "react";
 import type { DayHours, RegularHours } from "../domain/hours";
 import type { SaveOutcome } from "./draft-request";
+import { cityLabel } from "./geography-label";
 import type { LocationDraftValues } from "./location-draft-client";
 import { RegularHoursForm } from "./RegularHoursForm";
 
@@ -13,16 +14,6 @@ type FieldName = Exclude<
 const REQUIRED: readonly FieldName[] = ["shopId", "type", "regionId", "cityId"];
 
 const TYPES = ["cafe", "bakery", "mobile coffee", "coffee roaster"] as const;
-
-function cityLabel(cityId: string): string {
-  return cityId
-    .replace(/^[a-z]{2}-/i, "")
-    .replace(
-      /(^|[\s-])(\p{L})/gu,
-      (_match, separator: string, letter: string) =>
-        separator.concat(letter.toUpperCase()),
-    );
-}
 
 function normalizeHours(hours: RegularHours | null): RegularHours | null {
   if (hours === null) return null;

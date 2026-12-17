@@ -85,7 +85,121 @@ function setup(
   return { load, saveShop, saveLocation, updatePublication };
 }
 
+async function expandLocation(name = "Location 1 Main St") {
+  const card = await screen.findByRole("article", { name });
+  const summary = card.querySelector("summary");
+  if (summary === null) throw new Error("Location summary not found");
+  fireEvent.click(summary);
+}
+
 describe("EditorWorkspace", () => {
+  it("expands a location to show its hours, website, and actions", async () => {
+    const location = records.shops[0].locations[0];
+    setup({
+      load: async () => ({
+        ok: true,
+        records: {
+          ...records,
+          shops: [
+            {
+              ...records.shops[0],
+              locations: [
+                {
+                  ...location,
+                  cityId: "sc-rock-hill",
+                  streetLine2: "Suite 2",
+                  website: "https://location.example.test",
+                  regularHours: {
+                    timeZone: "America/New_York",
+                    source: {
+                      url: "https://location.example.test/hours",
+                      verifiedOn: "2026-01-01",
+                    },
+                    days: {
+                      monday: {
+                        status: "open",
+                        periods: [
+                          {
+                            opensAt: "08:00",
+                            closesAt: "12:00",
+                            closesNextDay: false,
+                          },
+                          {
+                            opensAt: "20:00",
+                            closesAt: "02:00",
+                            closesNextDay: true,
+                          },
+                        ],
+                      },
+                      tuesday: { status: "closed" },
+                      wednesday: { status: "unknown" },
+                      thursday: { status: "unknown" },
+                      friday: { status: "unknown" },
+                      saturday: { status: "unknown" },
+                      sunday: { status: "unknown" },
+                    },
+                  },
+                },
+              ],
+            },
+          ],
+        },
+      }),
+    });
+    const card = await screen.findByRole("article", {
+      name: "Location 1 Main St",
+    });
+    expect(card).toHaveTextContent("1 Main St");
+    expect(card).toHaveTextContent("Suite 2");
+    expect(card).toHaveTextContent("Rock-Hill, SC 28202");
+    expect(
+      within(card).queryByRole("button", { name: "Publish" }),
+    ).not.toBeVisible();
+    fireEvent.click(within(card).getByText(/1 Main St/));
+    expect(within(card).getByRole("button", { name: "Publish" })).toBeVisible();
+    expect(
+      within(card).getByRole("link", { name: /location\.example\.test/ }),
+    ).toHaveAttribute("href", "https://location.example.test");
+    expect(within(card).getByText(/08:00.*12:00/)).toHaveTextContent("20:00");
+    expect(within(card).getByText(/08:00.*12:00/)).toHaveTextContent(
+      "next day",
+    );
+    expect(within(card).getByText(/Tuesday/)).toHaveTextContent("Closed");
+    expect(within(card).getByText(/Wednesday/)).toHaveTextContent("Unknown");
+    expect(within(card).getByText(/America\/New_York/)).toBeVisible();
+  });
+
+  it("shows unknown hours and falls back to the shop website", async () => {
+    setup();
+    const card = await screen.findByRole("article", {
+      name: "Location 1 Main St",
+    });
+    fireEvent.click(within(card).getByText(/1 Main St/));
+    expect(within(card).getByText(/hours unknown/i)).toBeVisible();
+    expect(
+      within(card).getByRole("link", { name: /bean\.example\.test/ }),
+    ).toHaveAttribute("href", "https://bean.example.test");
+  });
+
+  it("does not invent a state or website when those values are absent", async () => {
+    setup({
+      load: async () => ({
+        ok: true,
+        records: {
+          ...records,
+          shops: [{ ...records.shops[0], website: "" }],
+        },
+      }),
+    });
+    const card = await screen.findByRole("article", {
+      name: "Location 1 Main St",
+    });
+    expect(card).toHaveTextContent("Charlotte 28202");
+    await expandLocation();
+    expect(within(card).getByText("Website unavailable.")).toBeVisible();
+    expect(within(card).queryByRole("link")).not.toBeInTheDocument();
+  });
+
   it("reopens a shop with its saved logo selection", async () => {
     const logo = {
       id: "p1",
@@ -119,6 +233,7 @@ describe("EditorWorkspace", () => {
     expect(screen.getByText("Loading shops...")).toBeVisible();
     expect(await screen.findByText("Bean There")).toBeVisible();
     expect(screen.getByText(/1 Main St/)).toBeVisible();
+    await expandLocation();
     expect(screen.getByRole("button", { name: "Publish" })).toBeVisible();
   });
 
@@ -161,6 +276,7 @@ describe("EditorWorkspace", () => {
       }),
     );
     expect(await screen.findByText(/1 of 1 shops confirmed/i)).toBeVisible();
+    await expandLocation();
     fireEvent.click(
       screen.getByRole("button", { name: /confirm address and coordinates/i }),
     );
@@ -342,6 +458,7 @@ describe("EditorWorkspace", () => {
     fireEvent.change(await screen.findByLabelText("Location status"), {
       target: { value: "draft" },
     });
+    await expandLocation();
     fireEvent.click(screen.getByRole("button", { name: "Publish" }));
     expect(await screen.findByRole("status")).toHaveTextContent(
       "Saved, but public update failed.",
@@ -369,6 +486,7 @@ describe("EditorWorkspace", () => {
     fireEvent.change(await screen.findByLabelText("City"), {
       target: { value: "Charlotte" },
     });
+    await expandLocation();
     fireEvent.click(screen.getByRole("button", { name: "Publish" }));
     await screen.findByText("No shops match the selected filters.");
     expect(screen.getByLabelText("City")).toHaveValue("Charlotte");
@@ -408,6 +526,7 @@ describe("EditorWorkspace", () => {
     const { updatePublication } = setup();
     await screen.findByText("Bean There");
 
+    await expandLocation();
     fireEvent.click(screen.getByRole("button", { name: "Publish" }));
 
     await waitFor(() =>
@@ -447,6 +566,7 @@ describe("EditorWorkspace", () => {
           "The change was saved, but the public update could not be triggered.",
       }),
     });
+    await expandLocation();
     fireEvent.click(await screen.findByRole("button", { name: "Publish" }));
     expect(
       await screen.findByRole("button", { name: "Unpublish" }),
@@ -473,6 +593,7 @@ describe("EditorWorkspace", () => {
         message: "Saved, but public update failed.",
       }),
     });
+    await expandLocation();
     fireEvent.click(await screen.findByRole("button", { name: "Publish" }));
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "Saved, but public update failed. Shops could not be loaded.",
@@ -580,6 +701,7 @@ describe("EditorWorkspace", () => {
     });
     await screen.findByText("Bean There");
 
+    await expandLocation();
     fireEvent.click(screen.getByRole("button", { name: "Unpublish" }));
 
     await waitFor(() =>
@@ -603,6 +725,7 @@ describe("EditorWorkspace", () => {
     });
     await screen.findByText("Bean There");
 
+    await expandLocation();
     fireEvent.click(screen.getByRole("button", { name: "Publish" }));
 
     expect(await screen.findByRole("status")).toHaveTextContent(
@@ -802,6 +925,7 @@ describe("EditorWorkspace", () => {
 
   it("discards location edits when dismissed and restores saved values", async () => {
     const { saveLocation } = setup();
+    await expandLocation();
     fireEvent.click(
       await screen.findByRole("button", {
         name: "Edit location 1 Main St (cafe)",
@@ -846,6 +970,7 @@ describe("EditorWorkspace", () => {
       .mockResolvedValueOnce({ ok: true, records })
       .mockResolvedValueOnce({ ok: true, records: updated });
     const { saveLocation } = setup({ load });
+    await expandLocation();
     fireEvent.click(
       await screen.findByRole("button", {
         name: "Edit location 1 Main St (cafe)",
@@ -874,6 +999,7 @@ describe("EditorWorkspace", () => {
         message: "Shops could not be loaded.",
       });
     setup({ load });
+    await expandLocation();
     fireEvent.click(
       await screen.findByRole("button", {
         name: "Edit location 1 Main St (cafe)",
@@ -890,6 +1016,7 @@ describe("EditorWorkspace", () => {
     const { saveLocation } = setup();
     await screen.findByText("Bean There");
 
+    await expandLocation();
     fireEvent.click(
       screen.getByRole("button", { name: "Edit location 1 Main St (cafe)" }),
     );
@@ -931,6 +1058,7 @@ describe("EditorWorkspace", () => {
         updatePublication={vi.fn()}
       />,
     );
+    await expandLocation();
     fireEvent.click(
       await screen.findByRole("button", {
         name: "Edit location 1 Main St (cafe)",
@@ -990,6 +1118,7 @@ describe("EditorWorkspace", () => {
       }),
     });
 
+    await expandLocation("Location mobile coffee");
     expect(
       await screen.findByRole("button", {
         name: "Edit location mobile coffee",

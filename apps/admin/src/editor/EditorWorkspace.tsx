@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useId, useState } from "react";
 import { Modal } from "../components/Modal";
+import type { RegularHours } from "../domain/hours";
 import type { CandidateLoadOutcome, CandidateRecord } from "./candidate-client";
 import type { SaveOutcome } from "./draft-request";
 import type {
@@ -7,6 +8,7 @@ import type {
   EditorRecords,
   LoadOutcome,
 } from "./editor-records-client";
+import { cityLabel } from "./geography-label";
 import { LocationDraftForm } from "./LocationDraftForm";
 import type { LocationDraftValues } from "./location-draft-client";
 import type { PhotoUploadOutcome } from "./photo-upload-client";
@@ -50,6 +52,55 @@ function describeLocation(location: EditorLocationRecord): string {
   return location.streetLine1 === ""
     ? location.type
     : `${location.streetLine1} (${location.type})`;
+}
+
+function locationCityLine(location: EditorLocationRecord): string {
+  const state = /^([a-z]{2})-/i.exec(location.cityId)?.[1]?.toUpperCase();
+  const city = cityLabel(location.cityId);
+  const cityAndState = [city, state].filter(Boolean).join(", ");
+  return [cityAndState, location.postalCode].filter(Boolean).join(" ");
+}
+
+function LocationHours({ hours }: { readonly hours: RegularHours | null }) {
+  if (hours === null) return <p>Hours unknown.</p>;
+  const days = [
+    "monday",
+    "tuesday",
+    "wednesday",
+    "thursday",
+    "friday",
+    "saturday",
+    "sunday",
+  ] as const;
+  return (
+    <>
+      <p>Regular hours ({hours.timeZone})</p>
+      <ul className="location-card__hours">
+        {days.map((day) => {
+          const value = hours.days[day];
+          return (
+            <li key={day}>
+              {day.charAt(0).toUpperCase() + day.slice(1)}:{" "}
+              {value.status === "open"
+                ? value.periods
+                    .map(
+                      (period) =>
+                        `${period.opensAt}–${period.closesAt}${period.closesNextDay ? " (next day)" : ""}`,
+                    )
+                    .join(", ")
+                : value.status === "closed"
+                  ? "Closed"
+                  : "Unknown"}
+            </li>
+          );
+        })}
+      </ul>
+      <p>
+        Hours verified: {hours.source.verifiedOn}. Regular hours may differ on
+        holidays.
+      </p>
+    </>
+  );
 }
 
 export function EditorWorkspace({
@@ -802,82 +853,109 @@ export function EditorWorkspace({
                         className="location-card"
                         aria-label={`Location ${location.streetLine1 || location.type}`}
                       >
-                        <div className="location-card__header">
-                          <div>
-                            <strong>{describeLocation(location)}</strong>
-                            {location.postalCode !== "" && (
-                              <span className="location-card__postal">
-                                {location.postalCode}
-                              </span>
+                        <details>
+                          <summary className="location-card__header">
+                            <div>
+                              <strong>{describeLocation(location)}</strong>
+                              {location.streetLine2 !== "" && (
+                                <span className="location-card__postal">
+                                  {location.streetLine2}
+                                </span>
+                              )}
+                              {locationCityLine(location) !== "" && (
+                                <span className="location-card__postal">
+                                  {locationCityLine(location)}
+                                </span>
+                              )}
+                            </div>
+                            <span
+                              className={`publication-badge publication-badge--${location.published ? "published" : "draft"}`}
+                            >
+                              {location.published ? "Published" : "Draft"}
+                            </span>
+                          </summary>
+                          <div className="location-card__details">
+                            <LocationHours hours={location.regularHours} />
+                            {(location.website || shop.website) !== "" ? (
+                              <p>
+                                Website:{" "}
+                                <a
+                                  href={location.website || shop.website}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                >
+                                  {(location.website || shop.website).replace(
+                                    /^https?:\/\//,
+                                    "",
+                                  )}
+                                </a>
+                              </p>
+                            ) : (
+                              <p>Website unavailable.</p>
                             )}
                           </div>
-                          <span
-                            className={`publication-badge publication-badge--${location.published ? "published" : "draft"}`}
-                          >
-                            {location.published ? "Published" : "Draft"}
-                          </span>
-                        </div>
-                        <div className="location-card__actions">
-                          {verify !== undefined &&
-                            location.streetLine1 !== "" &&
-                            location.latitude !== "" &&
-                            location.longitude !== "" && (
-                              <button
-                                type="button"
-                                disabled={
-                                  verificationBusy || verificationDate === ""
-                                }
-                                onClick={() =>
-                                  void confirmLocation(
-                                    shop.id,
-                                    shop.name,
-                                    location,
-                                  )
-                                }
-                              >
-                                Confirm address and coordinates
-                              </button>
-                            )}
-                          <button
-                            type="button"
-                            aria-label={`Edit location ${describeLocation(location)}`}
-                            onClick={() => {
-                              const { id, neighborhoodId, ...values } =
-                                location;
-                              open({
-                                kind: "location",
-                                id,
-                                neighborhoodId,
-                                initial: { ...values, shopId: shop.id },
-                              });
-                            }}
-                          >
-                            Edit
-                          </button>
-                          <button
-                            type="button"
-                            disabled={
-                              publicationState?.id === location.id &&
+                          <div className="location-card__actions">
+                            {verify !== undefined &&
+                              location.streetLine1 !== "" &&
+                              location.latitude !== "" &&
+                              location.longitude !== "" && (
+                                <button
+                                  type="button"
+                                  disabled={
+                                    verificationBusy || verificationDate === ""
+                                  }
+                                  onClick={() =>
+                                    void confirmLocation(
+                                      shop.id,
+                                      shop.name,
+                                      location,
+                                    )
+                                  }
+                                >
+                                  Confirm address and coordinates
+                                </button>
+                              )}
+                            <button
+                              type="button"
+                              aria-label={`Edit location ${describeLocation(location)}`}
+                              onClick={() => {
+                                const { id, neighborhoodId, ...values } =
+                                  location;
+                                open({
+                                  kind: "location",
+                                  id,
+                                  neighborhoodId,
+                                  initial: { ...values, shopId: shop.id },
+                                });
+                              }}
+                            >
+                              Edit
+                            </button>
+                            <button
+                              type="button"
+                              disabled={
+                                publicationState?.id === location.id &&
+                                publicationState.busy
+                              }
+                              onClick={() =>
+                                void changePublication(
+                                  shop.id,
+                                  location.id,
+                                  location.published
+                                    ? "unpublish-location"
+                                    : "publish-location",
+                                )
+                              }
+                            >
+                              {publicationState?.id === location.id &&
                               publicationState.busy
-                            }
-                            onClick={() =>
-                              void changePublication(
-                                shop.id,
-                                location.id,
-                                location.published
-                                  ? "unpublish-location"
-                                  : "publish-location",
-                              )
-                            }
-                          >
-                            {publicationState?.id === location.id &&
-                            publicationState.busy
-                              ? "Updating..."
-                              : location.published
-                                ? "Unpublish"
-                                : "Publish"}
-                          </button>
-                        </div>
+                                ? "Updating..."
+                                : location.published
+                                  ? "Unpublish"
+                                  : "Publish"}
+                            </button>
+                          </div>
+                        </details>
                         {publicationState?.id === location.id &&
                           publicationState.message !== undefined && (
                             <p role="status">{publicationState.message}</p>
