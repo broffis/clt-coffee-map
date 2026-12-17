@@ -106,9 +106,14 @@ describe("classification cutover planning", () => {
       published: { ...published, format: "brick-and-mortar" } as const,
     };
     const result = planClassificationCutover(
-      [],
+      [shop],
       [record],
       [
+        {
+          kind: "shop",
+          id: shop.id,
+          fingerprint: classificationFingerprint(shop),
+        },
         {
           kind: "location",
           id: record.id,
@@ -139,9 +144,14 @@ describe("classification cutover planning", () => {
       draft: { ...location.draft, format: undefined },
     };
     const result = planClassificationCutover(
-      [],
+      [shop],
       [unclassified],
       [
+        {
+          kind: "shop",
+          id: shop.id,
+          fingerprint: classificationFingerprint(shop),
+        },
         {
           kind: "location",
           id: unclassified.id,
@@ -152,5 +162,25 @@ describe("classification cutover planning", () => {
     expect(result.issues).toEqual([
       { kind: "location", id: location.id, reason: "invalid" },
     ]);
+  });
+
+  it("blocks locations whose shop is missing", () => {
+    const result = planClassificationCutover(
+      [],
+      [location],
+      [
+        {
+          kind: "location",
+          id: location.id,
+          fingerprint: classificationFingerprint(location),
+        },
+      ],
+    );
+    expect(result.issues).toContainEqual({
+      kind: "location",
+      id: location.id,
+      reason: "missing-shop",
+    });
+    expect(result.locations).toEqual([]);
   });
 });

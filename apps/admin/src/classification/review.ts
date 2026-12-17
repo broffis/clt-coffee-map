@@ -13,7 +13,7 @@ export interface ClassificationReview {
 export interface ClassificationIssue {
   readonly kind: Kind;
   readonly id: string;
-  readonly reason: "unreviewed" | "stale" | "invalid";
+  readonly reason: "unreviewed" | "stale" | "invalid" | "missing-shop";
 }
 
 export function classificationFingerprint(record: Shop | ShopLocation): string {
@@ -59,9 +59,19 @@ export function planClassificationCutover(
     }
   }
 
+  const shopIds = new Set(shops.map((shop) => shop.id));
   for (const shop of shops) check("shop", shop, shop.draft.type);
-  for (const location of locations)
+  for (const location of locations) {
+    if (!shopIds.has(location.shopId)) {
+      issues.push({
+        kind: "location",
+        id: location.id,
+        reason: "missing-shop",
+      });
+      continue;
+    }
     check("location", location, location.draft.format);
+  }
 
   if (issues.length > 0) return { issues, shops: [], locations: [] };
   return {
