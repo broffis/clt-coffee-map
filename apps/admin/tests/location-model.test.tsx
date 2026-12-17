@@ -14,6 +14,52 @@ describe("location details", () => {
     expect(() => validateLocationFormat(undefined)).toThrow(RangeError);
   });
 
+  it("publishes a reviewed format without changing the prior snapshot", () => {
+    const details = {
+      regionId: "region-1",
+      cityId: "city-1",
+      neighborhoodId: null,
+      type: "mobile coffee",
+      coordinates: null,
+      address: null,
+      links: null,
+      hoursInfoUrl: null,
+      regularHours: null,
+      roasters: null,
+      coffeeOptions: null,
+      nonCoffeeDrinks: null,
+      food: null,
+      sources: null,
+    } as const;
+    const location: ShopLocation = {
+      id: "location-1",
+      shopId: "shop-1",
+      draft: { ...details, format: "mobile" },
+      published: { ...details, format: "brick-and-mortar" },
+    };
+
+    expect(publishLocationDetails(location).published?.format).toBe("mobile");
+    expect(location.published?.format).toBe("brick-and-mortar");
+  });
+
+  it("rejects an invalid stored format without changing the snapshot", () => {
+    const location: ShopLocation = JSON.parse(`{
+      "id": "location-1",
+      "shopId": "shop-1",
+      "draft": {
+        "regionId": "region-1", "cityId": "city-1", "neighborhoodId": null,
+        "type": "cafe", "format": "cafe", "coordinates": null, "address": null,
+        "links": null, "hoursInfoUrl": null, "regularHours": null,
+        "roasters": null, "coffeeOptions": null, "nonCoffeeDrinks": null,
+        "food": null, "sources": null
+      },
+      "published": null
+    }`);
+
+    expect(() => publishLocationDetails(location)).toThrow(RangeError);
+    expect(location.published).toBeNull();
+  });
+
   it("publishes a separate snapshot without changing the existing location", () => {
     const coordinates = { latitude: 35.2, longitude: -80.8 };
     const roasters = ["Roaster"];

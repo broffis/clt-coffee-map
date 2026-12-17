@@ -65,6 +65,7 @@ export interface LocationDetails {
   readonly cityId: string;
   readonly neighborhoodId: string | null;
   readonly type: LocationType;
+  readonly format?: LocationFormat;
   readonly coordinates: {
     readonly latitude: number;
     readonly longitude: number;
@@ -101,6 +102,9 @@ export function publishLocationDetails(location: ShopLocation): ShopLocation {
     validateIdentifier(draft.neighborhoodId, "Neighborhood ID");
   }
   validateCoordinates(draft.coordinates);
+  if (draft.format !== undefined) {
+    validateLocationFormat(draft.format);
+  }
   validateAddress(draft.address);
   validateContactLinks(draft.links);
   if (draft.hoursInfoUrl !== null) {
