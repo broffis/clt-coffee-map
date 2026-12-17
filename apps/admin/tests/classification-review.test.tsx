@@ -2,6 +2,9 @@ import { describe, expect, it } from "vitest";
 import {
   classificationFingerprint,
   planClassificationCutover,
+  prepareLocationConfirmation,
+  prepareShopConfirmation,
+  StaleClassificationError,
   suggestLocationFormat,
   suggestShopType,
 } from "../src/classification/review";
@@ -38,6 +41,52 @@ const location: ShopLocation = {
 };
 
 describe("classification cutover planning", () => {
+  it("prepares a confirmed shop type without publishing other edits", () => {
+    const result = prepareShopConfirmation(
+      shop,
+      "bakery",
+      classificationFingerprint(shop),
+    );
+    expect(result.shop.draft.type).toBe("bakery");
+    expect(result.shop.published).toEqual(shop.published);
+    expect(result.review.fingerprint).toBe(
+      classificationFingerprint(result.shop),
+    );
+  });
+
+  it("rejects stale shops and invalid classification values", () => {
+    expect(() => prepareShopConfirmation(shop, "cafe", "outdated")).toThrow(
+      StaleClassificationError,
+    );
+    expect(() =>
+      prepareShopConfirmation(shop, "mobile", classificationFingerprint(shop)),
+    ).toThrow(RangeError);
+    expect(() =>
+      prepareLocationConfirmation(
+        location,
+        "cafe",
+        classificationFingerprint(location),
+      ),
+    ).toThrow(RangeError);
+  });
+
+  it("prepares a confirmed location format only for an unchanged record", () => {
+    const fingerprint = classificationFingerprint(location);
+    const changed = {
+      ...location,
+      draft: { ...location.draft, cityId: "new-city" },
+    };
+    expect(() =>
+      prepareLocationConfirmation(changed, "mobile", fingerprint),
+    ).toThrow(StaleClassificationError);
+    const result = prepareLocationConfirmation(location, "mobile", fingerprint);
+    expect(result.location.draft.format).toBe("mobile");
+    expect(result.location.published).toBeNull();
+    expect(result.review.fingerprint).toBe(
+      classificationFingerprint(result.location),
+    );
+  });
+
   it("suggests types without guessing conflicting or mobile-only shops", () => {
     expect(suggestShopType([location])).toBe("cafe");
     expect(suggestShopType([])).toBeNull();

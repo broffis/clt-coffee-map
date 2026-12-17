@@ -20,8 +20,50 @@ export interface ClassificationIssue {
   readonly reason: "unreviewed" | "stale" | "invalid" | "missing-shop";
 }
 
+export class StaleClassificationError extends Error {}
+
 export function classificationFingerprint(record: Shop | ShopLocation): string {
   return createHash("sha256").update(JSON.stringify(record)).digest("hex");
+}
+
+export function prepareShopConfirmation(
+  shop: Shop,
+  value: unknown,
+  expectedFingerprint: string,
+): { readonly shop: Shop; readonly review: ClassificationReview } {
+  if (classificationFingerprint(shop) !== expectedFingerprint) {
+    throw new StaleClassificationError();
+  }
+  validateShopType(value);
+  const updated = { ...shop, draft: { ...shop.draft, type: value } };
+  return {
+    shop: updated,
+    review: {
+      kind: "shop",
+      id: updated.id,
+      fingerprint: classificationFingerprint(updated),
+    },
+  };
+}
+
+export function prepareLocationConfirmation(
+  location: ShopLocation,
+  value: unknown,
+  expectedFingerprint: string,
+): { readonly location: ShopLocation; readonly review: ClassificationReview } {
+  if (classificationFingerprint(location) !== expectedFingerprint) {
+    throw new StaleClassificationError();
+  }
+  validateLocationFormat(value);
+  const updated = { ...location, draft: { ...location.draft, format: value } };
+  return {
+    location: updated,
+    review: {
+      kind: "location",
+      id: updated.id,
+      fingerprint: classificationFingerprint(updated),
+    },
+  };
 }
 
 export function suggestShopType(
