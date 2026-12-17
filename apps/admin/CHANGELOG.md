@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.14.0](https://github.com/broffis/clt-coffee-map/compare/admin-v0.13.0...admin-v0.14.0) (2026-12-17)
+
+
+### Features
+
+* **admin:** improve shop curation and publication ([#126](https://github.com/broffis/clt-coffee-map/issues/126)) ([98ca53a](https://github.com/broffis/clt-coffee-map/commit/98ca53a861bd309820b1cbd42e21bf24b6feabdc))
+
 ## [0.13.0](https://github.com/broffis/clt-coffee-map/compare/admin-v0.12.0...admin-v0.13.0) (2026-12-01)
 
 
