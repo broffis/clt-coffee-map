@@ -1,6 +1,10 @@
 import { createHash } from "node:crypto";
-import { type ShopLocation, validateLocationFormat } from "../domain/location";
-import { type Shop, validateShopType } from "../domain/shop";
+import {
+  type LocationFormat,
+  type ShopLocation,
+  validateLocationFormat,
+} from "../domain/location";
+import { type Shop, type ShopType, validateShopType } from "../domain/shop";
 
 type Kind = "shop" | "location";
 
@@ -18,6 +22,32 @@ export interface ClassificationIssue {
 
 export function classificationFingerprint(record: Shop | ShopLocation): string {
   return createHash("sha256").update(JSON.stringify(record)).digest("hex");
+}
+
+export function suggestShopType(
+  locations: readonly ShopLocation[],
+): ShopType | null {
+  const suggestions = new Set<ShopType>();
+  for (const location of locations) {
+    switch (location.draft.type) {
+      case "coffee roaster":
+        suggestions.add("roaster");
+        break;
+      case "cafe":
+      case "bakery":
+        suggestions.add(location.draft.type);
+        break;
+    }
+  }
+  return suggestions.size === 1
+    ? (suggestions.values().next().value ?? null)
+    : null;
+}
+
+export function suggestLocationFormat(
+  location: ShopLocation,
+): LocationFormat | null {
+  return location.draft.type === "mobile coffee" ? "mobile" : null;
 }
 
 export function planClassificationCutover(

@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import {
   classificationFingerprint,
   planClassificationCutover,
+  suggestLocationFormat,
+  suggestShopType,
 } from "../src/classification/review";
 import type { ShopLocation } from "../src/domain/location";
 import type { Shop } from "../src/domain/shop";
@@ -36,6 +38,35 @@ const location: ShopLocation = {
 };
 
 describe("classification cutover planning", () => {
+  it("suggests types without guessing conflicting or mobile-only shops", () => {
+    expect(suggestShopType([location])).toBe("cafe");
+    expect(suggestShopType([])).toBeNull();
+    const mobileOnly = {
+      ...location,
+      draft: { ...location.draft, type: "mobile coffee" },
+    } as const;
+    expect(suggestShopType([mobileOnly])).toBeNull();
+    const bakery = {
+      ...location,
+      draft: { ...location.draft, type: "bakery" },
+    } as const;
+    expect(suggestShopType([location, bakery])).toBeNull();
+    const roaster = {
+      ...location,
+      draft: { ...location.draft, type: "coffee roaster" },
+    } as const;
+    expect(suggestShopType([roaster])).toBe("roaster");
+  });
+
+  it("suggests mobile format only where the legacy type provides evidence", () => {
+    expect(suggestLocationFormat(location)).toBeNull();
+    const mobile = {
+      ...location,
+      draft: { ...location.draft, type: "mobile coffee" },
+    } as const;
+    expect(suggestLocationFormat(mobile)).toBe("mobile");
+  });
+
   it("copies only confirmed classifications to existing published snapshots", () => {
     const reviews = [
       {
