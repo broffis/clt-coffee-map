@@ -103,6 +103,24 @@ describe("saveShopDraft", () => {
     });
   });
 
+  it("preserves a reviewed shop type when editing unrelated draft details", async () => {
+    const { repositories, deps } = await setup();
+    const draft = {
+      name: "Original",
+      links: null,
+      sources: null,
+      type: "roaster",
+    } as const;
+    await repositories.shops.save({ id: "shop-1", draft, published: null });
+
+    await saveShopDraft(deps, request, { id: "shop-1", name: "Updated" });
+
+    expect((await repositories.shops.get("shop-1"))?.draft).toEqual({
+      ...draft,
+      name: "Updated",
+    });
+  });
+
   it("rejects editing an unknown shop without creating it", async () => {
     const { repositories, deps } = await setup();
 

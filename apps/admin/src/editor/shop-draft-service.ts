@@ -183,6 +183,9 @@ export async function saveShopDraft(
   const id = existing?.id ?? deps.newId();
   const draft: ShopDetails = {
     name,
+    ...(existing?.draft.type === undefined
+      ? {}
+      : { type: existing.draft.type }),
     links: website === "" ? null : { website, other: [] },
     sources: existing?.draft.sources ?? null,
     ...(photos.length > 0 ? { photos } : {}),

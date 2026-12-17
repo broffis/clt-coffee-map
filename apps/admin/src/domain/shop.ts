@@ -17,6 +17,7 @@ export function validateShopType(value: unknown): asserts value is ShopType {
 
 export interface ShopDetails {
   readonly name: string;
+  readonly type?: ShopType;
   readonly links: ContactLinks | null;
   readonly sources: readonly SourceReference<"name" | "links">[] | null;
   // Absent means no photos; kept optional so existing records stay valid.
@@ -34,6 +35,9 @@ export function publishShopDetails(shop: Shop): Shop {
   validateIdentifier(shop.id, "Shop ID");
   if (shop.draft.name.trim().length === 0) {
     throw new RangeError("Shop name must not be blank.");
+  }
+  if (shop.draft.type !== undefined) {
+    validateShopType(shop.draft.type);
   }
   validateContactLinks(shop.draft.links);
   validateSources(shop.draft.sources, ["name", "links"]);
