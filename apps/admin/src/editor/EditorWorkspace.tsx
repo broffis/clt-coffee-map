@@ -1,11 +1,14 @@
 import { useCallback, useEffect, useId, useState } from "react";
 import { Modal } from "../components/Modal";
 import type { RegularHours } from "../domain/hours";
+import { BulkPublication } from "./BulkPublication";
+import type { BulkRequest } from "./bulk-publication-client";
 import type { CandidateLoadOutcome, CandidateRecord } from "./candidate-client";
 import type { SaveOutcome } from "./draft-request";
 import type {
   EditorLocationRecord,
   EditorRecords,
+  EditorShopRecord,
   LoadOutcome,
 } from "./editor-records-client";
 import { cityLabel } from "./geography-label";
@@ -52,6 +55,15 @@ function describeLocation(location: EditorLocationRecord): string {
   return location.streetLine1 === ""
     ? location.type
     : `${location.streetLine1} (${location.type})`;
+}
+
+function shopVisibility(
+  shop: EditorShopRecord,
+): "draft" | "hidden" | "published" {
+  if (!shop.published) return "draft";
+  return shop.locations.some((location) => location.published)
+    ? "published"
+    : "hidden";
 }
 
 function locationCityLine(location: EditorLocationRecord): string {
@@ -113,6 +125,7 @@ export function EditorWorkspace({
   uploadPhoto,
   verify,
   loadHistory,
+  bulkPublication,
 }: {
   readonly load: () => Promise<LoadOutcome>;
   readonly saveShop: (
@@ -132,6 +145,7 @@ export function EditorWorkspace({
     | { readonly ok: true; readonly events: readonly VerificationEvent[] }
     | { readonly ok: false; readonly message: string }
   >;
+  readonly bulkPublication?: BulkRequest;
   readonly loadCandidates?: () => Promise<CandidateLoadOutcome>;
   readonly reviewCandidate?: (
     candidateId: string,
@@ -500,7 +514,8 @@ export function EditorWorkspace({
   const locationFiltersActive =
     locationStatus !== "" || locationType !== "" || city !== "";
   const filteredShops = shops.flatMap((shop) => {
-    if (shopStatus !== "" && shop.published !== (shopStatus === "published")) {
+    const visibility = shopVisibility(shop);
+    if (shopStatus !== "" && shopStatus !== visibility) {
       return [];
     }
     const matchingLocations = shop.locations.filter(
@@ -512,7 +527,7 @@ export function EditorWorkspace({
     );
     return locationFiltersActive && matchingLocations.length === 0
       ? []
-      : [{ ...shop, locations: matchingLocations }];
+      : [{ ...shop, locations: matchingLocations, visibility }];
   });
   const locationMessageHidden =
     publicationState?.message !== undefined &&
@@ -537,26 +552,31 @@ export function EditorWorkspace({
         </button>
       </div>
       {locationSaveMessage !== "" && <p role="status">{locationSaveMessage}</p>}
+      {bulkPublication !== undefined && (
+        <BulkPublication request={bulkPublication} refresh={refresh} />
+      )}
       {verify !== undefined && shops.length > 0 && (
         <div>
-          <label>
-            Confirmation date
-            <input
-              type="date"
-              value={verificationDate}
-              max={localDate()}
-              onChange={(event) => setVerificationDate(event.target.value)}
-            />
-          </label>
-          <button
-            type="button"
-            disabled={verificationBusy || verificationDate === ""}
-            onClick={() => void confirmShopsOpen()}
-          >
-            {verificationBusy
-              ? "Recording confirmations..."
-              : "Confirm all shops open"}
-          </button>
+          <div className="confirmation-controls">
+            <label>
+              Confirmation date
+              <input
+                type="date"
+                value={verificationDate}
+                max={localDate()}
+                onChange={(event) => setVerificationDate(event.target.value)}
+              />
+            </label>
+            <button
+              type="button"
+              disabled={verificationBusy || verificationDate === ""}
+              onClick={() => void confirmShopsOpen()}
+            >
+              {verificationBusy
+                ? "Recording confirmations..."
+                : "Confirm all shops open"}
+            </button>
+          </div>
           <p>
             Records your personal confirmation for every loaded shop, including
             those hidden by filters.
@@ -700,6 +720,7 @@ export function EditorWorkspace({
             >
               <option value="">All statuses</option>
               <option value="published">Published</option>
+              <option value="hidden">Not publicly visible</option>
               <option value="draft">Draft</option>
             </select>
           </label>
@@ -757,6 +778,9 @@ export function EditorWorkspace({
       )}
       {locationMessageHidden && <p role="status">{publicationState.message}</p>}
       {shopMessageHidden && <p role="status">{shopPublicationState.message}</p>}
+      <p>
+        Shop visibility reflects saved snapshots; public updates may be pending.
+      </p>
       {shops.length === 0 ? (
         <p>No shops yet. Create a shop before adding locations.</p>
       ) : filteredShops.length === 0 ? (
@@ -781,9 +805,13 @@ export function EditorWorkspace({
                     )}
                   </div>
                   <span
-                    className={`publication-badge ${shop.published ? "publication-badge--published" : "publication-badge--draft"}`}
+                    className={`publication-badge publication-badge--${shop.visibility}`}
                   >
-                    {shop.published ? "Published" : "Draft"}
+                    {shop.visibility === "published"
+                      ? "Published"
+                      : shop.visibility === "hidden"
+                        ? "Not publicly visible"
+                        : "Draft"}
                   </span>
                 </div>
                 <div className="shop-card__actions">

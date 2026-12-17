@@ -67,6 +67,17 @@ main {
   gap: 0.5rem;
 }
 
+.confirmation-controls,
+.confirmation-controls label {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.confirmation-controls {
+  flex-wrap: wrap;
+}
+
 .editor-filters {
   display: flex;
   flex-wrap: wrap;
@@ -185,6 +196,14 @@ main {
   color: #77551f;
   background: #f7edcf;
   border: 1px solid #e5d49e;
+}
+
+.publication-badge--hidden {
+  flex-shrink: 1;
+  color: #5a6064;
+  background: #efede7;
+  border: 1px solid #d5d0c7;
+  text-align: center;
 }
 
 .publication-badge--published {
@@ -347,6 +366,7 @@ main {
 }
 
 :is(.shop-draft-form, .location-draft-form) input:not([type="file"]),
+.confirmation-controls input,
 :is(.shop-draft-form, .location-draft-form, .editor-filters) select {
   display: block;
   box-sizing: border-box;
@@ -356,6 +376,11 @@ main {
   border: 1px solid #b9b3a8;
   border-radius: 0.45rem;
   background: #fff;
+}
+
+.confirmation-controls input {
+  width: auto;
+  min-width: 0;
 }
 
 :is(.shop-draft-form, .location-draft-form, .editor-filters) select {

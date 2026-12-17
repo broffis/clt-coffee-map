@@ -5,6 +5,7 @@ import {
   loadCandidateRequest,
   reviewCandidateRequest,
 } from "../editor/candidate-client";
+import { requestBulkPublication } from "../editor/bulk-publication-client";
 import { EditorWorkspace } from "../editor/EditorWorkspace";
 import { loadEditorRecordsRequest } from "../editor/editor-records-client";
 import { saveLocationDraftRequest } from "../editor/location-draft-client";
@@ -107,6 +108,7 @@ export function Home() {
           reviewCandidate={reviewCandidateRequest}
           verify={sendVerification}
           loadHistory={loadVerificationHistory}
+          bulkPublication={requestBulkPublication}
         />
       </Show>
     </main>

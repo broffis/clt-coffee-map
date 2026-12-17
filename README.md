@@ -533,6 +533,35 @@ authentication. The current public API uses
 `public, max-age=60, s-maxage=300, stale-while-revalidate=600` for successful
 reads and `no-store` for failures; these are freshness bounds, not an
 instant purge guarantee.
+
+The signed-in admin workspace also offers **Preview publish all** and
+**Preview unpublish all**. Both include records hidden by filters and require
+current `shop:publish` permission for preview and execution. Preview lists
+affected IDs; confirmation rechecks that the database matches the preview.
+Bulk publish validates every draft, then replaces all shop and location
+snapshots, including shop snapshots without locations. Any invalid draft
+prevents all database changes. Bulk unpublish clears published location
+snapshots but retains shop snapshots; shops without a published location are
+not publicly visible.
+
+Bulk database changes use MongoDB bulk writes in a transaction; verify
+transaction support, permissions, runtime limits, and recovery in an isolated
+environment before use. Stop all other edits and publishing during preview and
+execution: MongoDB snapshot isolation alone does not prevent concurrent new
+records from being omitted. A changed preview is rejected, but the operation
+is not a lock against other writers. The transaction does not include photo
+delivery or regeneration. After a successful bulk publish, photo variants for
+shops with locations are copied once per shop; a failure reports the shops
+whose delivery remains pending and does not trigger regeneration. Individual
+photo delivery retries also trigger regeneration, so check readiness first.
+After successful delivery, or after bulk unpublish, a single webhook event
+`{"action":"bulk-publish"}` or `{"action":"bulk-unpublish"}` is sent.
+The deployment hook must explicitly accept these events; compatibility and
+the public refresh remain unverified. A failed hook leaves database changes
+saved and the public site potentially stale. Network or transaction errors
+can leave the outcome uncertain; inspect records, delivery, and deployment
+status before retrying. No automatic rollback or bulk recovery tool exists.
+
 State-changing requests to admin route handlers (not only server functions)
 must pass origin validation: requests that are cross-site, from another
 origin, or without `Sec-Fetch-Site`/`Origin`/`Referer` headers are rejected

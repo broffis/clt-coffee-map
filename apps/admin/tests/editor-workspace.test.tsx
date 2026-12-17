@@ -250,6 +250,68 @@ describe("EditorWorkspace", () => {
     ).toHaveClass("location-card");
   });
 
+  it("distinguishes hidden shop snapshots from publicly visible shops in badges and filters", async () => {
+    const first = records.shops[0];
+    const location = first.locations[0];
+    setup({
+      load: async () => ({
+        ok: true,
+        records: {
+          ...records,
+          shops: [
+            { ...first, name: "Hidden Shop", published: true },
+            {
+              ...first,
+              id: "s2",
+              name: "Visible Shop",
+              published: true,
+              locations: [
+                { ...location, id: "l2", published: true, cityId: "Concord" },
+                { ...location, id: "l3", published: false },
+              ],
+            },
+          ],
+        },
+      }),
+    });
+    const hidden = await screen.findByRole("article", {
+      name: "Shop Hidden Shop",
+    });
+    expect(within(hidden).getByText("Not publicly visible")).toBeVisible();
+    expect(
+      within(hidden).getByRole("button", { name: "Republish shop details" }),
+    ).toBeVisible();
+    const visible = screen.getByRole("article", { name: "Shop Visible Shop" });
+    expect(within(visible).getAllByText("Published").length).toBeGreaterThan(0);
+
+    fireEvent.change(screen.getByLabelText("Location status"), {
+      target: { value: "draft" },
+    });
+    expect(
+      within(
+        screen.getByRole("article", { name: "Shop Visible Shop" }),
+      ).getByText("Published"),
+    ).toBeVisible();
+    fireEvent.change(screen.getByLabelText("Shop status"), {
+      target: { value: "hidden" },
+    });
+    expect(
+      screen.getByRole("article", { name: "Shop Hidden Shop" }),
+    ).toBeVisible();
+    expect(
+      screen.queryByRole("article", { name: "Shop Visible Shop" }),
+    ).not.toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText("Shop status"), {
+      target: { value: "published" },
+    });
+    expect(
+      screen.getByRole("article", { name: "Shop Visible Shop" }),
+    ).toBeVisible();
+    expect(
+      screen.queryByRole("article", { name: "Shop Hidden Shop" }),
+    ).not.toBeInTheDocument();
+  });
+
   it("records shop and location confirmations only after explicit review", async () => {
     const verify = vi.fn(async () => ({ ok: true as const }));
     const confirm = vi
