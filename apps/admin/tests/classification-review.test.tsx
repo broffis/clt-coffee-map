@@ -1,0 +1,156 @@
+import { describe, expect, it } from "vitest";
+import {
+  classificationFingerprint,
+  planClassificationCutover,
+} from "../src/classification/review";
+import type { ShopLocation } from "../src/domain/location";
+import type { Shop } from "../src/domain/shop";
+
+const shop: Shop = {
+  id: "shop-1",
+  draft: { name: "New draft", type: "roaster", links: null, sources: null },
+  published: { name: "Published name", links: null, sources: null },
+};
+
+const location: ShopLocation = {
+  id: "location-1",
+  shopId: "shop-1",
+  draft: {
+    regionId: "region-1",
+    cityId: "city-1",
+    neighborhoodId: null,
+    type: "cafe",
+    format: "mobile",
+    coordinates: null,
+    address: null,
+    links: null,
+    hoursInfoUrl: null,
+    regularHours: null,
+    roasters: null,
+    coffeeOptions: null,
+    nonCoffeeDrinks: null,
+    food: null,
+    sources: null,
+  },
+  published: null,
+};
+
+describe("classification cutover planning", () => {
+  it("copies only confirmed classifications to existing published snapshots", () => {
+    const reviews = [
+      {
+        kind: "shop",
+        id: shop.id,
+        fingerprint: classificationFingerprint(shop),
+      },
+      {
+        kind: "location",
+        id: location.id,
+        fingerprint: classificationFingerprint(location),
+      },
+    ] as const;
+    const result = planClassificationCutover([shop], [location], reviews);
+    expect(result.issues).toEqual([]);
+    expect(result.shops[0].published).toEqual({
+      ...shop.published,
+      type: "roaster",
+    });
+    expect(result.shops[0].draft).toEqual(shop.draft);
+    expect(result.locations[0].published).toBeNull();
+  });
+
+  it("blocks cutover if a record changed or is not reviewed", () => {
+    const changed = { ...shop, draft: { ...shop.draft, name: "Changed" } };
+    const reviews = [
+      {
+        kind: "shop",
+        id: shop.id,
+        fingerprint: classificationFingerprint(shop),
+      },
+    ] as const;
+    const result = planClassificationCutover([changed], [location], reviews);
+    expect(result.issues).toEqual([
+      { kind: "shop", id: shop.id, reason: "stale" },
+      { kind: "location", id: location.id, reason: "unreviewed" },
+    ]);
+    expect(result.shops).toEqual([]);
+    expect(result.locations).toEqual([]);
+  });
+
+  it("blocks missing classifications even when the record was reviewed", () => {
+    const unclassified: Shop = {
+      ...shop,
+      draft: { name: "Bean", links: null, sources: null },
+    };
+    const result = planClassificationCutover(
+      [unclassified],
+      [],
+      [
+        {
+          kind: "shop",
+          id: unclassified.id,
+          fingerprint: classificationFingerprint(unclassified),
+        },
+      ],
+    );
+    expect(result.issues).toEqual([
+      { kind: "shop", id: shop.id, reason: "invalid" },
+    ]);
+  });
+
+  it("copies a location format without publishing other pending changes", () => {
+    const published = { ...location.draft, type: "bakery" } as const;
+    const record = {
+      ...location,
+      draft: { ...location.draft, cityId: "new-city" },
+      published: { ...published, format: "brick-and-mortar" } as const,
+    };
+    const result = planClassificationCutover(
+      [],
+      [record],
+      [
+        {
+          kind: "location",
+          id: record.id,
+          fingerprint: classificationFingerprint(record),
+        },
+      ],
+    );
+    expect(result.locations[0].published).toEqual({
+      ...published,
+      format: "mobile",
+    });
+  });
+
+  it("rejects duplicate confirmations rather than choosing one", () => {
+    const review = {
+      kind: "shop",
+      id: shop.id,
+      fingerprint: classificationFingerprint(shop),
+    } as const;
+    expect(
+      planClassificationCutover([shop], [], [review, review]).issues,
+    ).toEqual([{ kind: "shop", id: shop.id, reason: "stale" }]);
+  });
+
+  it("rejects a reviewed location without a valid format", () => {
+    const unclassified: ShopLocation = {
+      ...location,
+      draft: { ...location.draft, format: undefined },
+    };
+    const result = planClassificationCutover(
+      [],
+      [unclassified],
+      [
+        {
+          kind: "location",
+          id: unclassified.id,
+          fingerprint: classificationFingerprint(unclassified),
+        },
+      ],
+    );
+    expect(result.issues).toEqual([
+      { kind: "location", id: location.id, reason: "invalid" },
+    ]);
+  });
+});

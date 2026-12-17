@@ -1,0 +1,84 @@
+import { createHash } from "node:crypto";
+import { type ShopLocation, validateLocationFormat } from "../domain/location";
+import { type Shop, validateShopType } from "../domain/shop";
+
+type Kind = "shop" | "location";
+
+export interface ClassificationReview {
+  readonly kind: Kind;
+  readonly id: string;
+  readonly fingerprint: string;
+}
+
+export interface ClassificationIssue {
+  readonly kind: Kind;
+  readonly id: string;
+  readonly reason: "unreviewed" | "stale" | "invalid";
+}
+
+export function classificationFingerprint(record: Shop | ShopLocation): string {
+  return createHash("sha256").update(JSON.stringify(record)).digest("hex");
+}
+
+export function planClassificationCutover(
+  shops: readonly Shop[],
+  locations: readonly ShopLocation[],
+  reviews: readonly ClassificationReview[],
+): {
+  readonly issues: readonly ClassificationIssue[];
+  readonly shops: readonly Shop[];
+  readonly locations: readonly ShopLocation[];
+} {
+  const issues: ClassificationIssue[] = [];
+
+  function check(
+    kind: Kind,
+    record: Shop | ShopLocation,
+    value: unknown,
+  ): void {
+    const matches = reviews.filter(
+      (review) => review.kind === kind && review.id === record.id,
+    );
+    if (matches.length === 0) {
+      issues.push({ kind, id: record.id, reason: "unreviewed" });
+      return;
+    }
+    if (
+      matches.length !== 1 ||
+      matches[0].fingerprint !== classificationFingerprint(record)
+    ) {
+      issues.push({ kind, id: record.id, reason: "stale" });
+      return;
+    }
+    try {
+      if (kind === "shop") validateShopType(value);
+      else validateLocationFormat(value);
+    } catch (error) {
+      if (!(error instanceof RangeError)) throw error;
+      issues.push({ kind, id: record.id, reason: "invalid" });
+    }
+  }
+
+  for (const shop of shops) check("shop", shop, shop.draft.type);
+  for (const location of locations)
+    check("location", location, location.draft.format);
+
+  if (issues.length > 0) return { issues, shops: [], locations: [] };
+  return {
+    issues,
+    shops: shops.map((shop) => ({
+      ...shop,
+      published:
+        shop.published === null
+          ? null
+          : { ...shop.published, type: shop.draft.type },
+    })),
+    locations: locations.map((location) => ({
+      ...location,
+      published:
+        location.published === null
+          ? null
+          : { ...location.published, format: location.draft.format },
+    })),
+  };
+}
