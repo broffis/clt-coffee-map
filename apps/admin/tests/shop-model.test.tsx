@@ -1,7 +1,19 @@
 import { describe, expect, it } from "vitest";
-import { publishShopDetails, type Shop } from "../src/domain/shop";
+import {
+  publishShopDetails,
+  type Shop,
+  validateShopType,
+} from "../src/domain/shop";
 
 describe("shop details", () => {
+  it("accepts only the agreed primary shop types", () => {
+    for (const type of ["roaster", "cafe", "bakery"]) {
+      expect(() => validateShopType(type)).not.toThrow();
+    }
+    expect(() => validateShopType("mobile coffee")).toThrow(RangeError);
+    expect(() => validateShopType(undefined)).toThrow(RangeError);
+  });
+
   it("creates the first published snapshot from the draft", () => {
     const shop: Shop = {
       id: "shop-1",

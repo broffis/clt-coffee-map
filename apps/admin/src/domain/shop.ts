@@ -7,6 +7,14 @@ import {
 import { copyShopPhotos, type ShopPhoto, validateShopPhotos } from "./photo";
 import { copySources, type SourceReference, validateSources } from "./sources";
 
+export type ShopType = "roaster" | "cafe" | "bakery";
+
+export function validateShopType(value: unknown): asserts value is ShopType {
+  if (value !== "roaster" && value !== "cafe" && value !== "bakery") {
+    throw new RangeError("Choose a valid shop type.");
+  }
+}
+
 export interface ShopDetails {
   readonly name: string;
   readonly links: ContactLinks | null;
