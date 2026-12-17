@@ -14,6 +14,17 @@ describe("shop details", () => {
     expect(() => validateShopType(undefined)).toThrow(RangeError);
   });
 
+  it("publishes the classified draft without changing the prior snapshot", () => {
+    const shop: Shop = {
+      id: "shop-1",
+      draft: { name: "Bean", type: "roaster", links: null, sources: null },
+      published: { name: "Bean", type: "cafe", links: null, sources: null },
+    };
+
+    expect(publishShopDetails(shop).published?.type).toBe("roaster");
+    expect(shop.published?.type).toBe("cafe");
+  });
+
   it("creates the first published snapshot from the draft", () => {
     const shop: Shop = {
       id: "shop-1",

@@ -3,9 +3,17 @@ import {
   publishLocationDetails,
   type ShopLocation,
   validateCoordinates,
+  validateLocationFormat,
 } from "../src/domain/location";
 
 describe("location details", () => {
+  it("accepts only fixed and mobile location formats", () => {
+    expect(() => validateLocationFormat("brick-and-mortar")).not.toThrow();
+    expect(() => validateLocationFormat("mobile")).not.toThrow();
+    expect(() => validateLocationFormat("cafe")).toThrow(RangeError);
+    expect(() => validateLocationFormat(undefined)).toThrow(RangeError);
+  });
+
   it("publishes a separate snapshot without changing the existing location", () => {
     const coordinates = { latitude: 35.2, longitude: -80.8 };
     const roasters = ["Roaster"];

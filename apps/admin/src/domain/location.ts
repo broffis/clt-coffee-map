@@ -22,6 +22,16 @@ export type LocationType =
   | "mobile coffee"
   | "coffee roaster";
 
+export type LocationFormat = "brick-and-mortar" | "mobile";
+
+export function validateLocationFormat(
+  value: unknown,
+): asserts value is LocationFormat {
+  if (value !== "brick-and-mortar" && value !== "mobile") {
+    throw new RangeError("Choose a valid location format.");
+  }
+}
+
 export type CoffeeOption =
   | "espresso"
   | "drip"
