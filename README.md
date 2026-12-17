@@ -429,12 +429,23 @@ are never published by this endpoint. The server generates shop IDs; a
 request-supplied ID may only edit an existing shop and is otherwise rejected.
 Locations are saved with `POST /api/admin/locations` and listed with
 `GET /api/admin/shops` (requires `private:read`), which return draft values only.
-The editor's core location fields are shop, type, street address, postal code,
-coordinates and a location website; hours and details are not yet editable.
-The server generates location IDs and applies the region and city from
-`DEFAULT_REGION_ID` and `DEFAULT_CITY_ID` (never from the client) when it
-creates a location. If either is missing, creating a location reports the
-editor as unavailable; editing existing locations keeps their region and city.
+The location editor includes region and city, address, coordinates, website,
+hours information URL, and regular weekly hours. Configure
+`IMPORT_ALLOWED_GEOGRAPHY` (described below) to select region/city pairs; the
+server validates changes against it. An unchanged existing pair is preserved
+even if not configured. Changing city or region requires confirmation to clear
+an existing neighborhood assignment. If geography configuration is unavailable,
+the editor reports it and existing locations remain viewable.
+
+Hours distinguish unknown days from closed days and require a time zone, a
+shop-controlled HTTPS source, and the actual verification date. A blank opening
+and closing time means unknown; a partial period is rejected. Existing split and
+overnight periods are preserved, but their entry controls are disabled for now.
+Review hours every three months. Saving changes only the draft; publication is
+separate, and the public UI does not yet display hours.
+The server generates location IDs and still requires `DEFAULT_REGION_ID` and
+`DEFAULT_CITY_ID` when creating a location for compatibility with existing
+clients. If either is missing, creation reports the editor as unavailable.
 Ordinary editor saves need no privileges beyond the shop and location
 collections; the initial import and confirmation workflow require additional
 collections as described below.

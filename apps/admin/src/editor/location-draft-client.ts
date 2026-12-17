@@ -1,4 +1,5 @@
 import { postDraftRequest, type SaveOutcome } from "./draft-request";
+import type { RegularHours } from "../domain/hours";
 
 export interface LocationDraftValues {
   readonly shopId: string;
@@ -9,6 +10,11 @@ export interface LocationDraftValues {
   readonly latitude: string;
   readonly longitude: string;
   readonly website: string;
+  readonly regionId: string;
+  readonly cityId: string;
+  readonly hoursInfoUrl: string;
+  readonly regularHours: RegularHours | null;
+  readonly clearNeighborhood?: boolean;
 }
 
 export function saveLocationDraftRequest(

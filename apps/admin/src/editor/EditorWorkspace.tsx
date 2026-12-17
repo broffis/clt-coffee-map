@@ -33,6 +33,7 @@ type Selection =
       readonly formKey: number;
       readonly id?: string;
       readonly initial?: LocationDraftValues;
+      readonly neighborhoodId?: string | null;
     };
 
 type State =
@@ -196,7 +197,11 @@ export function EditorWorkspace({
     }
   }
 
-  function open(next: Omit<Selection, "formKey">) {
+  function open(
+    next:
+      | Omit<Extract<Selection, { kind: "shop" }>, "formKey">
+      | Omit<Extract<Selection, { kind: "location" }>, "formKey">,
+  ) {
     setLocationSaveMessage("");
     setFormCount((count) => count + 1);
     setSelection({ ...next, formKey: formCount + 1 } as Selection);
@@ -837,14 +842,12 @@ export function EditorWorkspace({
                             type="button"
                             aria-label={`Edit location ${describeLocation(location)}`}
                             onClick={() => {
-                              const {
-                                id,
-                                cityId: _cityId,
-                                ...values
-                              } = location;
+                              const { id, neighborhoodId, ...values } =
+                                location;
                               open({
                                 kind: "location",
                                 id,
+                                neighborhoodId,
                                 initial: { ...values, shopId: shop.id },
                               });
                             }}
@@ -917,6 +920,8 @@ export function EditorWorkspace({
             key={selection.formKey}
             save={persistLocation}
             shops={shops}
+            geography={state.records.geography}
+            neighborhoodId={selection.neighborhoodId}
             initialValues={selection.initial}
             formId={locationFormId}
             onBusyChange={setLocationSaving}

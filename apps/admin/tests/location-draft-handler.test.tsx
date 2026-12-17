@@ -46,6 +46,7 @@ async function setup() {
       verifier: verified,
       newId: () => "loc-new",
       defaults: { regionId: "region", cityId: "city" },
+      geography: { region: ["city"] },
     },
   };
 }

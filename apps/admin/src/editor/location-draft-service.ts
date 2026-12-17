@@ -4,6 +4,7 @@ import type { LocationDetails, LocationType } from "../domain/location";
 import type { AccessRepository } from "../persistence/access-repository";
 import type { Repositories } from "../persistence/repositories";
 import type { RegionDefaults } from "./region-defaults";
+import { parseRegularHours } from "./regular-hours-input";
 
 const LOCATION_TYPES: readonly string[] = [
   "cafe",
@@ -17,14 +18,17 @@ export interface LocationDraftDependencies {
   readonly repositories: Pick<Repositories, "shops" | "locations">;
   readonly verifier: SessionVerifier<Request>;
   readonly newId: () => string;
-  // Region/city come from server configuration, never from the client.
   readonly defaults: RegionDefaults;
+  readonly geography: Readonly<Record<string, readonly string[]>>;
 }
 
 type ErrorField =
   | "form"
   | "shopId"
   | "type"
+  | "cityId"
+  | "regularHours"
+  | "hoursInfoUrl"
   | "streetLine1"
   | "streetLine2"
   | "postalCode"
@@ -78,7 +82,30 @@ export async function saveLocationDraft(
   const latitudeText = text(fields.latitude);
   const longitudeText = text(fields.longitude);
   const website = text(fields.website);
+  const hoursInfoUrl = text(fields.hoursInfoUrl);
   const errors: LocationDraftErrors = {};
+  let regularHours: LocationDetails["regularHours"] = null;
+  if (fields.regularHours !== undefined) {
+    try {
+      regularHours = parseRegularHours(fields.regularHours);
+    } catch (error) {
+      if (!(error instanceof RangeError)) throw error;
+      errors.regularHours = error.message;
+    }
+  }
+  if (
+    fields.hoursInfoUrl !== undefined &&
+    (typeof fields.hoursInfoUrl !== "string" ||
+      (hoursInfoUrl !== "" &&
+        (!URL.canParse(hoursInfoUrl) ||
+          new URL(hoursInfoUrl).protocol !== "https:")))
+  ) {
+    errors.hoursInfoUrl = "Hours information URL must be a valid HTTPS URL.";
+  }
+  const hasGeography =
+    fields.regionId !== undefined || fields.cityId !== undefined;
+  const regionId = text(fields.regionId);
+  const cityId = text(fields.cityId);
 
   if (shopId === "" || (await deps.repositories.shops.get(shopId)) === null) {
     errors.shopId = "Choose an existing shop.";
@@ -136,12 +163,68 @@ export async function saveLocationDraft(
     food: null,
     sources: null,
   };
+  const geographyChanged =
+    hasGeography && (regionId !== base.regionId || cityId !== base.cityId);
+  if (
+    hasGeography &&
+    (regionId === "" ||
+      cityId === "" ||
+      ((existing === null || geographyChanged) &&
+        (!Object.hasOwn(deps.geography, regionId) ||
+          !deps.geography[regionId].includes(cityId))))
+  ) {
+    return {
+      ok: false,
+      errors: { cityId: "Choose a configured city and region." },
+    };
+  }
+  if (
+    geographyChanged &&
+    base.neighborhoodId !== null &&
+    fields.clearNeighborhood !== true
+  ) {
+    return {
+      ok: false,
+      errors: {
+        cityId: "Confirm clearing the neighborhood before changing the city.",
+      },
+    };
+  }
+  const historicalNote =
+    "Geography was changed manually; the source's geography values are historical.";
+  const sources = geographyChanged
+    ? (base.sources?.map((source) => {
+        const affected =
+          (regionId !== base.regionId && source.fields.includes("regionId")) ||
+          (cityId !== base.cityId && source.fields.includes("cityId")) ||
+          (base.neighborhoodId !== null &&
+            source.fields.includes("neighborhoodId"));
+        if (!affected || source.verificationNote?.includes(historicalNote))
+          return source;
+        return {
+          ...source,
+          verificationNote: [source.verificationNote, historicalNote]
+            .filter(Boolean)
+            .join(" "),
+        };
+      }) ?? null)
+    : base.sources;
   const id = existing?.id ?? deps.newId();
   await deps.repositories.locations.save({
     id,
     shopId,
     draft: {
       ...base,
+      regionId: hasGeography ? regionId : base.regionId,
+      cityId: hasGeography ? cityId : base.cityId,
+      neighborhoodId: geographyChanged ? null : base.neighborhoodId,
+      sources,
+      regularHours:
+        fields.regularHours === undefined ? base.regularHours : regularHours,
+      hoursInfoUrl:
+        fields.hoursInfoUrl === undefined
+          ? base.hoursInfoUrl
+          : orNull(hoursInfoUrl),
       type: type as LocationType,
       coordinates,
       address:

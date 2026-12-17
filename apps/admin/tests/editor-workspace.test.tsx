@@ -18,6 +18,7 @@ import type {
 } from "../src/editor/verification-client";
 
 const records = {
+  geography: { "North Carolina": ["Charlotte"] },
   shops: [
     {
       id: "s1",
@@ -29,6 +30,8 @@ const records = {
           id: "l1",
           published: false,
           cityId: "Charlotte",
+          regionId: "North Carolina",
+          neighborhoodId: null,
           type: "cafe",
           streetLine1: "1 Main St",
           streetLine2: "",
@@ -36,6 +39,8 @@ const records = {
           latitude: "35.2",
           longitude: "-80.8",
           website: "",
+          hoursInfoUrl: "",
+          regularHours: null,
         },
       ],
     },
@@ -92,6 +97,7 @@ describe("EditorWorkspace", () => {
         load={async () => ({
           ok: true,
           records: {
+            ...records,
             shops: [{ ...records.shops[0], photos: [logo], logoPhotoId: "p1" }],
           },
         })}
@@ -233,6 +239,7 @@ describe("EditorWorkspace", () => {
       load: async () => ({
         ok: true,
         records: {
+          ...records,
           shops: [
             records.shops[0],
             { ...records.shops[0], id: "s2", name: "Second" },
@@ -256,6 +263,7 @@ describe("EditorWorkspace", () => {
       load: async () => ({
         ok: true,
         records: {
+          ...records,
           shops: [
             {
               ...first,
@@ -373,6 +381,7 @@ describe("EditorWorkspace", () => {
       load: async () => ({
         ok: true,
         records: {
+          ...records,
           shops: [
             records.shops[0],
             {
@@ -415,6 +424,7 @@ describe("EditorWorkspace", () => {
 
   it("refreshes publication status after a saved change with a public update failure", async () => {
     const updatedRecords = {
+      ...records,
       shops: records.shops.map((shop) => ({
         ...shop,
         published: true,
@@ -500,6 +510,7 @@ describe("EditorWorkspace", () => {
 
   it("refreshes shop details after a saved republish with a public update failure", async () => {
     const publishedRecords = {
+      ...records,
       shops: records.shops.map((shop) => ({ ...shop, published: true })),
     };
     const load = vi.fn(async () => ({
@@ -721,6 +732,7 @@ describe("EditorWorkspace", () => {
   it("loads a shop's photos into the form and uploads through the editor", async () => {
     const variants = [{ width: 480, height: 320, key: "photos/p1/480.webp" }];
     const withPhotos = {
+      ...records,
       shops: [
         {
           ...records.shops[0],
@@ -947,6 +959,7 @@ describe("EditorWorkspace", () => {
       load: async () => ({
         ok: true,
         records: {
+          ...records,
           shops: [
             {
               id: "s2",
@@ -958,6 +971,8 @@ describe("EditorWorkspace", () => {
                   id: "l2",
                   published: false,
                   cityId: "Charlotte",
+                  regionId: "North Carolina",
+                  neighborhoodId: null,
                   type: "mobile coffee",
                   streetLine1: "",
                   streetLine2: "",
@@ -965,6 +980,8 @@ describe("EditorWorkspace", () => {
                   latitude: "",
                   longitude: "",
                   website: "",
+                  hoursInfoUrl: "",
+                  regularHours: null,
                 },
               ],
             },
@@ -981,7 +998,9 @@ describe("EditorWorkspace", () => {
   });
 
   it("asks for a shop first when none exist", async () => {
-    setup({ load: async () => ({ ok: true, records: { shops: [] } }) });
+    setup({
+      load: async () => ({ ok: true, records: { ...records, shops: [] } }),
+    });
 
     expect(await screen.findByText(/No shops yet/)).toBeVisible();
     expect(screen.getByRole("button", { name: "New location" })).toBeDisabled();
