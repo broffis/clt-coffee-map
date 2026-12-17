@@ -25,6 +25,17 @@ describe("shop details", () => {
     expect(shop.published?.type).toBe("cafe");
   });
 
+  it("rejects an invalid stored shop type before publication", () => {
+    const shop: Shop = JSON.parse(`{
+      "id": "shop-1",
+      "draft": {"name": "Bean", "type": "mobile", "links": null, "sources": null},
+      "published": null
+    }`);
+
+    expect(() => publishShopDetails(shop)).toThrow(RangeError);
+    expect(shop.published).toBeNull();
+  });
+
   it("creates the first published snapshot from the draft", () => {
     const shop: Shop = {
       id: "shop-1",
