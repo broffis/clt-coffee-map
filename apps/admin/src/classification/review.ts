@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import {
   type LocationFormat,
+  publishLocationDetails,
   type ShopLocation,
   validateLocationFormat,
 } from "../domain/location";
@@ -143,6 +144,22 @@ export function planClassificationCutover(
       continue;
     }
     check("location", location, location.draft.format);
+    if (
+      location.published !== null &&
+      !issues.some(
+        (issue) => issue.kind === "location" && issue.id === location.id,
+      )
+    ) {
+      try {
+        publishLocationDetails({
+          ...location,
+          draft: { ...location.published, format: location.draft.format },
+        });
+      } catch (error) {
+        if (!(error instanceof RangeError)) throw error;
+        issues.push({ kind: "location", id: location.id, reason: "invalid" });
+      }
+    }
   }
 
   if (issues.length > 0) return { issues, shops: [], locations: [] };

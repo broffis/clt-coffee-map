@@ -263,4 +263,52 @@ describe("classification cutover planning", () => {
     });
     expect(result.locations).toEqual([]);
   });
+
+  it("blocks a cutover that would invalidate an existing published mobile marker", () => {
+    const record: ShopLocation = JSON.parse(`{
+        "id": "location-1", "shopId": "shop-1",
+        "draft": {
+          "regionId": "region-1", "cityId": "city-1", "neighborhoodId": null,
+          "type": "mobile coffee", "format": "brick-and-mortar",
+          "coordinates": {"latitude": 35.2, "longitude": -80.8},
+          "address": null, "links": null, "hoursInfoUrl": null,
+          "regularHours": null, "roasters": null, "coffeeOptions": null,
+          "nonCoffeeDrinks": null, "food": null, "sources": null
+        },
+        "published": {
+          "regionId": "region-1", "cityId": "city-1", "neighborhoodId": null,
+          "type": "mobile coffee", "format": "mobile",
+          "coordinates": {"latitude": 35.2, "longitude": -80.8},
+          "mobileSpot": {
+            "visible": true, "source": "Shop website", "verifiedOn": "2026-01-01",
+            "verifiedCoordinates": {"latitude": 35.2, "longitude": -80.8}
+          },
+          "address": null, "links": null, "hoursInfoUrl": null,
+          "regularHours": null, "roasters": null, "coffeeOptions": null,
+          "nonCoffeeDrinks": null, "food": null, "sources": null
+        }
+      }`);
+    const result = planClassificationCutover(
+      [shop],
+      [record],
+      [
+        {
+          kind: "shop",
+          id: shop.id,
+          fingerprint: classificationFingerprint(shop),
+        },
+        {
+          kind: "location",
+          id: record.id,
+          fingerprint: classificationFingerprint(record),
+        },
+      ],
+    );
+    expect(result.issues).toContainEqual({
+      kind: "location",
+      id: record.id,
+      reason: "invalid",
+    });
+    expect(result.locations).toEqual([]);
+  });
 });
