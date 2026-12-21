@@ -8,7 +8,10 @@ export type PublicRegenerationRequest =
       readonly locationId?: string;
     }
   | {
-      readonly action: "bulk-publish" | "bulk-unpublish";
+      readonly action:
+        | "bulk-publish"
+        | "bulk-unpublish"
+        | "classification-cutover";
     };
 
 export class PublicRegenerationError extends Error {

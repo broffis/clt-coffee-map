@@ -568,6 +568,34 @@ saved and the public site potentially stale. Network or transaction errors
 can leave the outcome uncertain; inspect records, delivery, and deployment
 status before retrying. No automatic rollback or bulk recovery tool exists.
 
+### One-time classification review and cutover
+
+The temporary classification review lists every shop and location, including
+drafts and shops without locations. Suggestions are not approvals. Confirm each
+record explicitly; changing a record after confirmation can make its review
+stale. The private `classificationReviews` collection stores the reviewer ID
+and review fingerprint. The editor credential needs `find`, `insert`, and
+`update` on this collection; provision it and include it in private backups.
+The public credential must not have access.
+
+Do not run the cutover until the new public projection and filters, deployment
+path, permissions, transaction behavior, and recovery have been verified in an
+isolated environment. For the actual cutover, stop **all** writers, including
+other editors, imports, publication jobs, and direct database clients. Preview
+again after stopping them and resolve every blocker. The preview check rejects
+changed data but is not a lock against concurrent inserts. Apply updates only
+classification fields in existing published snapshots; unpublished records
+stay unpublished and unrelated draft edits remain unpublished.
+
+The admin UI selects manual public refresh: a successful apply means database
+changes were saved, not that public pages were rebuilt or deployed. Rebuild and
+deploy the public app using the verified deployment procedure, then check the
+actual output and cache freshness before removing temporary migration code. If
+the apply response is lost, malformed, or reports an uncertain outcome, inspect
+the saved database and public deployment before retrying. A webhook regeneration
+failure after a confirmed commit must be retried separately, not by reapplying
+the cutover. No automatic rollback or recovery mechanism is provided.
+
 State-changing requests to admin route handlers (not only server functions)
 must pass origin validation: requests that are cross-site, from another
 origin, or without `Sec-Fetch-Site`/`Origin`/`Referer` headers are rejected

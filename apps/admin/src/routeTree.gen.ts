@@ -13,6 +13,8 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as ApiAdminAccessRouteImport } from './routes/api.admin.access'
 import { Route as ApiAdminBulkPublicationRouteImport } from './routes/api.admin.bulk-publication'
 import { Route as ApiAdminCandidatesRouteImport } from './routes/api.admin.candidates'
+import { Route as ApiAdminClassificationRouteImport } from './routes/api.admin.classification'
+import { Route as ApiAdminClassificationCutoverRouteImport } from './routes/api.admin.classification-cutover'
 import { Route as ApiAdminImportRouteImport } from './routes/api.admin.import'
 import { Route as ApiAdminLocationsRouteImport } from './routes/api.admin.locations'
 import { Route as ApiAdminPhotosRouteImport } from './routes/api.admin.photos'
@@ -41,6 +43,17 @@ const ApiAdminCandidatesRoute = ApiAdminCandidatesRouteImport.update({
   path: '/api/admin/candidates',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiAdminClassificationRoute = ApiAdminClassificationRouteImport.update({
+  id: '/api/admin/classification',
+  path: '/api/admin/classification',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiAdminClassificationCutoverRoute =
+  ApiAdminClassificationCutoverRouteImport.update({
+    id: '/api/admin/classification-cutover',
+    path: '/api/admin/classification-cutover',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiAdminImportRoute = ApiAdminImportRouteImport.update({
   id: '/api/admin/import',
   path: '/api/admin/import',
@@ -82,6 +95,8 @@ export interface FileRoutesByFullPath {
   '/api/admin/access': typeof ApiAdminAccessRoute
   '/api/admin/bulk-publication': typeof ApiAdminBulkPublicationRoute
   '/api/admin/candidates': typeof ApiAdminCandidatesRoute
+  '/api/admin/classification': typeof ApiAdminClassificationRoute
+  '/api/admin/classification-cutover': typeof ApiAdminClassificationCutoverRoute
   '/api/admin/import': typeof ApiAdminImportRoute
   '/api/admin/locations': typeof ApiAdminLocationsRoute
   '/api/admin/photos': typeof ApiAdminPhotosRoute
@@ -95,6 +110,8 @@ export interface FileRoutesByTo {
   '/api/admin/access': typeof ApiAdminAccessRoute
   '/api/admin/bulk-publication': typeof ApiAdminBulkPublicationRoute
   '/api/admin/candidates': typeof ApiAdminCandidatesRoute
+  '/api/admin/classification': typeof ApiAdminClassificationRoute
+  '/api/admin/classification-cutover': typeof ApiAdminClassificationCutoverRoute
   '/api/admin/import': typeof ApiAdminImportRoute
   '/api/admin/locations': typeof ApiAdminLocationsRoute
   '/api/admin/photos': typeof ApiAdminPhotosRoute
@@ -109,6 +126,8 @@ export interface FileRoutesById {
   '/api/admin/access': typeof ApiAdminAccessRoute
   '/api/admin/bulk-publication': typeof ApiAdminBulkPublicationRoute
   '/api/admin/candidates': typeof ApiAdminCandidatesRoute
+  '/api/admin/classification': typeof ApiAdminClassificationRoute
+  '/api/admin/classification-cutover': typeof ApiAdminClassificationCutoverRoute
   '/api/admin/import': typeof ApiAdminImportRoute
   '/api/admin/locations': typeof ApiAdminLocationsRoute
   '/api/admin/photos': typeof ApiAdminPhotosRoute
@@ -124,6 +143,8 @@ export interface FileRouteTypes {
     | '/api/admin/access'
     | '/api/admin/bulk-publication'
     | '/api/admin/candidates'
+    | '/api/admin/classification'
+    | '/api/admin/classification-cutover'
     | '/api/admin/import'
     | '/api/admin/locations'
     | '/api/admin/photos'
@@ -137,6 +158,8 @@ export interface FileRouteTypes {
     | '/api/admin/access'
     | '/api/admin/bulk-publication'
     | '/api/admin/candidates'
+    | '/api/admin/classification'
+    | '/api/admin/classification-cutover'
     | '/api/admin/import'
     | '/api/admin/locations'
     | '/api/admin/photos'
@@ -150,6 +173,8 @@ export interface FileRouteTypes {
     | '/api/admin/access'
     | '/api/admin/bulk-publication'
     | '/api/admin/candidates'
+    | '/api/admin/classification'
+    | '/api/admin/classification-cutover'
     | '/api/admin/import'
     | '/api/admin/locations'
     | '/api/admin/photos'
@@ -164,6 +189,8 @@ export interface RootRouteChildren {
   ApiAdminAccessRoute: typeof ApiAdminAccessRoute
   ApiAdminBulkPublicationRoute: typeof ApiAdminBulkPublicationRoute
   ApiAdminCandidatesRoute: typeof ApiAdminCandidatesRoute
+  ApiAdminClassificationRoute: typeof ApiAdminClassificationRoute
+  ApiAdminClassificationCutoverRoute: typeof ApiAdminClassificationCutoverRoute
   ApiAdminImportRoute: typeof ApiAdminImportRoute
   ApiAdminLocationsRoute: typeof ApiAdminLocationsRoute
   ApiAdminPhotosRoute: typeof ApiAdminPhotosRoute
@@ -201,6 +228,20 @@ declare module '@tanstack/react-router' {
       path: '/api/admin/candidates'
       fullPath: '/api/admin/candidates'
       preLoaderRoute: typeof ApiAdminCandidatesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/admin/classification': {
+      id: '/api/admin/classification'
+      path: '/api/admin/classification'
+      fullPath: '/api/admin/classification'
+      preLoaderRoute: typeof ApiAdminClassificationRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/admin/classification-cutover': {
+      id: '/api/admin/classification-cutover'
+      path: '/api/admin/classification-cutover'
+      fullPath: '/api/admin/classification-cutover'
+      preLoaderRoute: typeof ApiAdminClassificationCutoverRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/admin/import': {
@@ -260,6 +301,8 @@ const rootRouteChildren: RootRouteChildren = {
   ApiAdminAccessRoute: ApiAdminAccessRoute,
   ApiAdminBulkPublicationRoute: ApiAdminBulkPublicationRoute,
   ApiAdminCandidatesRoute: ApiAdminCandidatesRoute,
+  ApiAdminClassificationRoute: ApiAdminClassificationRoute,
+  ApiAdminClassificationCutoverRoute: ApiAdminClassificationCutoverRoute,
   ApiAdminImportRoute: ApiAdminImportRoute,
   ApiAdminLocationsRoute: ApiAdminLocationsRoute,
   ApiAdminPhotosRoute: ApiAdminPhotosRoute,
