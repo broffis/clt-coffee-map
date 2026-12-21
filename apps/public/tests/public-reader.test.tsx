@@ -86,6 +86,131 @@ function database(): PublicMongoDatabase {
 }
 
 describe("public Mongo reader", () => {
+  it.each([
+    [
+      {
+        visible: true,
+        source: "Operator",
+        verifiedOn: "2026-01-01",
+        verifiedCoordinates: { latitude: 35.2, longitude: -80.8 },
+      },
+      true,
+    ],
+    [
+      {
+        visible: false,
+        source: "Operator",
+        verifiedOn: "2026-01-01",
+        verifiedCoordinates: { latitude: 35.2, longitude: -80.8 },
+      },
+      false,
+    ],
+    [
+      {
+        visible: true,
+        source: "",
+        verifiedOn: "2026-01-01",
+        verifiedCoordinates: { latitude: 35.2, longitude: -80.8 },
+      },
+      false,
+    ],
+    [
+      {
+        visible: true,
+        source: "Operator",
+        verifiedOn: "invalid",
+        verifiedCoordinates: { latitude: 35.2, longitude: -80.8 },
+      },
+      false,
+    ],
+    [
+      {
+        visible: true,
+        source: "Operator",
+        verifiedOn: "2026-01-01",
+        verifiedCoordinates: { latitude: 35.3, longitude: -80.8 },
+      },
+      false,
+    ],
+    [null, false],
+  ])(
+    "exposes only verified mobile marker visibility without private evidence",
+    async (mobileSpot, mapVisible) => {
+      const reader = createPublicMongoReader({
+        collection(name: string) {
+          return new FakeCollection(
+            name === "shops"
+              ? [{ _id: "shop-1", published: { name: "Bean", type: "cafe" } }]
+              : [
+                  {
+                    _id: "location-1",
+                    shopId: "shop-1",
+                    published: {
+                      format: "mobile",
+                      coordinates: { latitude: 35.2, longitude: -80.8 },
+                      mobileSpot,
+                    },
+                  },
+                ],
+          ) as unknown as PublicDocumentCollection<never>;
+        },
+      });
+      const [shop] = await reader.list();
+      expect(shop.locations[0].details).toEqual({
+        format: "mobile",
+        coordinates: { latitude: 35.2, longitude: -80.8 },
+        mapVisible,
+      });
+    },
+  );
+
+  it("exposes only published shop classifications and location formats", async () => {
+    const reader = createPublicMongoReader({
+      collection(name: string) {
+        return new FakeCollection(
+          name === "shops"
+            ? [
+                {
+                  _id: "shop-1",
+                  draft: { name: "Unpublished edit", type: "bakery" },
+                  published: {
+                    name: "Bean",
+                    type: "roaster",
+                    privateNote: "private",
+                  },
+                },
+              ]
+            : [
+                {
+                  _id: "location-1",
+                  shopId: "shop-1",
+                  draft: { format: "brick-and-mortar" },
+                  published: {
+                    type: "cafe",
+                    format: "mobile",
+                    privateNote: "private",
+                  },
+                },
+              ],
+        ) as unknown as PublicDocumentCollection<never>;
+      },
+    });
+
+    await expect(reader.list()).resolves.toEqual([
+      {
+        id: "shop-1",
+        details: { name: "Bean", type: "roaster" },
+        locations: [
+          {
+            id: "location-1",
+            shopId: "shop-1",
+            details: { type: "cafe", format: "mobile", mapVisible: false },
+          },
+        ],
+      },
+    ]);
+  });
+
   it("returns only published, allowlisted shop and location fields", async () => {
     const reader = createPublicMongoReader(database());
 

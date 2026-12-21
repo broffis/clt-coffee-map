@@ -138,7 +138,7 @@ export function mapLocations(
           location,
         ): location is DiscoveryLocation & {
           readonly coordinates: readonly [number, number];
-        } => location.coordinates !== null,
+        } => location.coordinates !== null && isMapVisible(location),
       )
       .map((location) => ({ ...location, photo: shop.thumbnail })),
   );
@@ -176,7 +176,14 @@ function matchesLocation(
     (filters.type === "" || location.type === filters.type) &&
     (filters.mapBounds === null ||
       (location.coordinates !== null &&
+        isMapVisible(location) &&
         isInBounds(location.coordinates, filters.mapBounds)))
+  );
+}
+
+function isMapVisible(location: DiscoveryLocation): boolean {
+  return (
+    location.details.format !== "mobile" || location.details.mapVisible === true
   );
 }
 
