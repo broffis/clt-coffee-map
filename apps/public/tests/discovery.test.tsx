@@ -214,6 +214,115 @@ describe("discovery model", () => {
     ).toHaveLength(0);
   });
 
+  it("combines multi-select shop types and location formats without mismatching map and list", () => {
+    const classified = createDiscoveryShops([
+      {
+        id: "roaster",
+        details: { name: "Roaster", type: "roaster" },
+        locations: [
+          {
+            id: "roaster-fixed",
+            shopId: "roaster",
+            details: { format: "brick-and-mortar", coordinates: [35.2, -80.8] },
+          },
+          {
+            id: "roaster-mobile",
+            shopId: "roaster",
+            details: {
+              format: "mobile",
+              mapVisible: true,
+              coordinates: [35.2, -80.8],
+            },
+          },
+          {
+            id: "roaster-list-only",
+            shopId: "roaster",
+            details: { format: "mobile" },
+          },
+        ],
+      },
+      {
+        id: "bakery",
+        details: { name: "Bakery", type: "bakery" },
+        locations: [
+          {
+            id: "bakery-mobile",
+            shopId: "bakery",
+            details: {
+              format: "mobile",
+              mapVisible: true,
+              coordinates: [35.2, -80.8],
+            },
+          },
+        ],
+      },
+      {
+        id: "cafe",
+        details: { name: "Cafe", type: "cafe" },
+        locations: [
+          {
+            id: "cafe-mobile",
+            shopId: "cafe",
+            details: {
+              format: "mobile",
+              mapVisible: true,
+              coordinates: [35.2, -80.8],
+            },
+          },
+        ],
+      },
+    ]);
+    const filtered = filterDiscoveryShops(classified, {
+      search: "",
+      neighborhoodId: "",
+      type: "",
+      mapBounds: null,
+      shopTypes: ["roaster", "bakery"],
+      locationFormats: ["mobile"],
+    });
+
+    expect(
+      filtered.map((shop) => [
+        shop.id,
+        shop.locations.map((location) => location.id),
+      ]),
+    ).toEqual([
+      ["roaster", ["roaster-mobile", "roaster-list-only"]],
+      ["bakery", ["bakery-mobile"]],
+    ]);
+    expect(mapLocations(filtered).map((location) => location.id)).toEqual([
+      "roaster-mobile",
+      "bakery-mobile",
+    ]);
+    const eitherFormat = filterDiscoveryShops(classified, {
+      search: "",
+      neighborhoodId: "",
+      type: "",
+      mapBounds: null,
+      shopTypes: ["roaster"],
+      locationFormats: ["brick-and-mortar", "mobile"],
+    });
+    expect(eitherFormat[0].locations).toHaveLength(3);
+  });
+
+  it("keeps legacy records when no new filters are selected, without guessing classifications", () => {
+    const empty = {
+      search: "",
+      neighborhoodId: "",
+      type: "",
+      mapBounds: null,
+      shopTypes: [],
+      locationFormats: [],
+    };
+    expect(filterDiscoveryShops(shops, empty)).toHaveLength(2);
+    expect(
+      filterDiscoveryShops(shops, { ...empty, shopTypes: ["cafe"] }),
+    ).toHaveLength(0);
+    expect(
+      filterDiscoveryShops(shops, { ...empty, locationFormats: ["mobile"] }),
+    ).toHaveLength(0);
+  });
+
   it("ignores invalid coordinates and formats simple addresses", () => {
     const [shop] = createDiscoveryShops([
       {

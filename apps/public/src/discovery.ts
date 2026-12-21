@@ -45,6 +45,8 @@ export interface DiscoveryFilters {
   readonly neighborhoodId: string;
   readonly type: string;
   readonly mapBounds: MapBounds | null;
+  readonly shopTypes?: readonly ("roaster" | "cafe" | "bakery")[];
+  readonly locationFormats?: readonly ("brick-and-mortar" | "mobile")[];
 }
 
 export interface MapBounds {
@@ -91,7 +93,12 @@ export function filterDiscoveryShops(
       shop.locations.some((location) =>
         locationNeighborhood(location)?.toLocaleLowerCase().includes(search),
       );
-    if (!matchesSearch) {
+    if (
+      !matchesSearch ||
+      (filters.shopTypes !== undefined &&
+        filters.shopTypes.length > 0 &&
+        !filters.shopTypes.some((type) => type === shop.details.type))
+    ) {
       return [];
     }
     const locations = shop.locations.filter((location) =>
@@ -174,6 +181,11 @@ function matchesLocation(
     (filters.neighborhoodId === "" ||
       location.neighborhoodId === filters.neighborhoodId) &&
     (filters.type === "" || location.type === filters.type) &&
+    (filters.locationFormats === undefined ||
+      filters.locationFormats.length === 0 ||
+      filters.locationFormats.some(
+        (format) => format === location.details.format,
+      )) &&
     (filters.mapBounds === null ||
       (location.coordinates !== null &&
         isMapVisible(location) &&
