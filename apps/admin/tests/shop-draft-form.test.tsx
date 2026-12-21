@@ -14,6 +14,35 @@ function type(label: string, value: string) {
 }
 
 describe("ShopDraftForm", () => {
+  it("edits a shop type and submits it with the draft", async () => {
+    const save = vi.fn(async () => ({ ok: true }) as SaveOutcome);
+    render(
+      <ShopDraftForm
+        save={save}
+        initialValues={{ name: "Bean", website: "", photos: [], type: "cafe" }}
+      />,
+    );
+    const field = screen.getByLabelText("Shop type");
+    expect(field).toHaveValue("cafe");
+    fireEvent.change(field, { target: { value: "roaster" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save draft" }));
+    await waitFor(() =>
+      expect(save).toHaveBeenCalledWith(
+        expect.objectContaining({ type: "roaster" }),
+      ),
+    );
+  });
+
+  it("associates a shop type validation error with its control", async () => {
+    setup({ ok: false, errors: { type: "Choose a valid shop type." } });
+    fireEvent.click(screen.getByRole("button", { name: "Save draft" }));
+    const error = await screen.findByText("Choose a valid shop type.");
+    expect(screen.getByLabelText("Shop type")).toHaveAttribute(
+      "aria-describedby",
+      error.id,
+    );
+  });
+
   it("offers labeled fields and a save button", () => {
     setup();
 

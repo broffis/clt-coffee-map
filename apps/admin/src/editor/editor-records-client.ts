@@ -24,6 +24,7 @@ export interface EditorLocationRecord {
 export interface EditorShopRecord {
   readonly id: string;
   readonly name: string;
+  readonly type?: string;
   readonly website: string;
   readonly photos?: readonly PhotoValue[];
   readonly logoPhotoId?: string;

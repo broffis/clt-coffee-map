@@ -56,6 +56,20 @@ async function setup() {
 }
 
 describe("editor records endpoint", () => {
+  it("returns the draft shop type rather than the published type", async () => {
+    const { repositories, deps } = await setup();
+    const details = { name: "Bean", links: null, sources: null };
+    await repositories.shops.save({
+      id: "shop-1",
+      draft: { ...details, type: "roaster" },
+      published: { ...details, type: "cafe" },
+    });
+    const response = await handleEditorRecords(deps, request);
+    expect(await response.json()).toMatchObject({
+      shops: [{ id: "shop-1", type: "roaster" }],
+    });
+  });
+
   it("returns private mobile-spot evidence for editing", async () => {
     const { repositories, deps } = await setup();
     const mobileSpot = {

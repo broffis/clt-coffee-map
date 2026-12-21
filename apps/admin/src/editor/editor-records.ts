@@ -40,6 +40,7 @@ export async function handleEditorRecords(
       shops.map(async (shop) => ({
         id: shop.id,
         name: shop.draft.name,
+        ...(shop.draft.type === undefined ? {} : { type: shop.draft.type }),
         website: shop.draft.links?.website ?? "",
         photos: shop.draft.photos ?? [],
         ...(shop.draft.logoPhotoId === undefined

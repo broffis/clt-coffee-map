@@ -825,6 +825,9 @@ export function EditorWorkspace({
                         initial: {
                           name: shop.name,
                           website: shop.website,
+                          ...(shop.type === undefined
+                            ? {}
+                            : { type: shop.type }),
                           photos: shop.photos ?? [],
                           ...(shop.logoPhotoId === undefined
                             ? {}
