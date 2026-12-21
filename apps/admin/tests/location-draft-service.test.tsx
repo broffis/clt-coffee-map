@@ -50,6 +50,95 @@ async function setup() {
 }
 
 describe("saveLocationDraft", () => {
+  it("verifies and later hides a mobile spot without changing the published location", async () => {
+    const { repositories, deps } = await setup();
+    await saveLocationDraft(deps, request, { ...input, format: "mobile" });
+    const before = await repositories.locations.get("loc-new");
+    if (before === null) throw new Error("Missing location.");
+    await repositories.locations.save({ ...before, published: before.draft });
+    expect(
+      await saveLocationDraft(deps, request, {
+        ...input,
+        id: "loc-new",
+        mobileSpotAction: {
+          action: "verify",
+          source: "Shop announcement",
+          verifiedOn: "2026-01-01",
+        },
+      }),
+    ).toEqual({ ok: true, id: "loc-new" });
+    const verified = await repositories.locations.get("loc-new");
+    expect(verified?.draft.mobileSpot).toEqual({
+      visible: true,
+      source: "Shop announcement",
+      verifiedOn: "2026-01-01",
+      verifiedCoordinates: { latitude: 35.2271, longitude: -80.8431 },
+    });
+    expect(verified?.published).toEqual(before.draft);
+    expect(
+      await saveLocationDraft(deps, request, {
+        ...input,
+        id: "loc-new",
+        mobileSpotAction: { action: "hide" },
+      }),
+    ).toEqual({ ok: true, id: "loc-new" });
+    const hidden = await repositories.locations.get("loc-new");
+    expect(hidden?.draft.mobileSpot).toEqual({
+      ...verified?.draft.mobileSpot,
+      visible: false,
+    });
+    expect(hidden?.draft.coordinates).toEqual(before.draft.coordinates);
+    expect(hidden?.published).toEqual(before.draft);
+  });
+
+  it.each([
+    { action: "verify", source: "", verifiedOn: "2026-01-01" },
+    { action: "verify", source: "Shop", verifiedOn: "not-a-date" },
+    { action: "verify", source: "Shop", verifiedOn: "2999-01-01" },
+    { action: "hide" },
+    { action: "unknown" },
+    null,
+  ])(
+    "rejects invalid mobile spot actions without writing",
+    async (mobileSpotAction) => {
+      const { repositories, deps } = await setup();
+      expect(
+        await saveLocationDraft(deps, request, {
+          ...input,
+          format: "mobile",
+          mobileSpotAction,
+        }),
+      ).toMatchObject({
+        ok: false,
+        errors: { mobileSpot: expect.any(String) },
+      });
+      expect(await repositories.locations.listByShop("shop-1")).toEqual([]);
+    },
+  );
+
+  it.each([{ format: "brick-and-mortar" }, { latitude: "", longitude: "" }])(
+    "requires a mobile format and current coordinates to verify a spot",
+    async (changes) => {
+      const { repositories, deps } = await setup();
+      expect(
+        await saveLocationDraft(deps, request, {
+          ...input,
+          format: "mobile",
+          ...changes,
+          mobileSpotAction: {
+            action: "verify",
+            source: "Shop",
+            verifiedOn: "2026-01-01",
+          },
+        }),
+      ).toMatchObject({
+        ok: false,
+        errors: { mobileSpot: expect.any(String) },
+      });
+      expect(await repositories.locations.listByShop("shop-1")).toEqual([]);
+    },
+  );
+
   it("saves a location format in the draft while preserving its published snapshot", async () => {
     const { repositories, deps } = await setup();
     await saveLocationDraft(deps, request, input);

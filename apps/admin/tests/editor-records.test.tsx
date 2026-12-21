@@ -56,6 +56,26 @@ async function setup() {
 }
 
 describe("editor records endpoint", () => {
+  it("returns private mobile-spot evidence for editing", async () => {
+    const { repositories, deps } = await setup();
+    const mobileSpot = {
+      visible: true,
+      source: "Shop announcement",
+      verifiedOn: "2026-01-01",
+      verifiedCoordinates: { latitude: 35.2, longitude: -80.8 },
+    };
+    await repositories.locations.save({
+      id: "loc-1",
+      shopId: "shop-1",
+      draft: { ...details, format: "mobile", mobileSpot },
+      published: null,
+    });
+    const response = await handleEditorRecords(deps, request);
+    expect(await response.json()).toMatchObject({
+      shops: [{ locations: [{ id: "loc-1", mobileSpot }] }],
+    });
+  });
+
   it("returns the draft location format without substituting the published value", async () => {
     const { repositories, deps } = await setup();
     await repositories.locations.save({

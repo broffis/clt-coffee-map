@@ -8,8 +8,14 @@ import { RegularHoursForm } from "./RegularHoursForm";
 
 type FieldName = Exclude<
   keyof LocationDraftValues,
-  "regularHours" | "clearNeighborhood"
+  "regularHours" | "clearNeighborhood" | "mobileSpot" | "mobileSpotAction"
 >;
+
+type FormValues = LocationDraftValues & {
+  readonly mobileSpotChoice: "none" | "verify" | "hide";
+  readonly spotSource: string;
+  readonly spotVerifiedOn: string;
+};
 
 const REQUIRED: readonly FieldName[] = ["shopId", "type", "regionId", "cityId"];
 
@@ -80,11 +86,19 @@ export function LocationDraftForm({
 }) {
   const prefix = useId();
   const [errors, setErrors] = useState<
-    Partial<Record<FieldName | "regularHours" | "form", string>>
+    Partial<Record<FieldName | "regularHours" | "mobileSpot" | "form", string>>
   >({});
   const [saved, setSaved] = useState(false);
+  const [currentSpot, setCurrentSpot] = useState(
+    initialValues.mobileSpot ?? null,
+  );
   // Saved values become the new defaults so re-renders do not reset the form.
-  const [defaults, setDefaults] = useState(initialValues);
+  const [defaults, setDefaults] = useState<FormValues>({
+    ...initialValues,
+    mobileSpotChoice: "none",
+    spotSource: "",
+    spotVerifiedOn: "",
+  });
 
   const form = useForm({
     defaultValues: defaults,
@@ -103,10 +117,29 @@ export function LocationDraftForm({
         return;
       onBusyChange?.(true);
       try {
-        const { format, ...otherValues } = value;
+        const {
+          format,
+          mobileSpot: _mobileSpot,
+          mobileSpotAction: _mobileSpotAction,
+          mobileSpotChoice,
+          spotSource,
+          spotVerifiedOn,
+          ...otherValues
+        } = value;
         const outcome = await save({
           ...otherValues,
           ...(format ? { format } : {}),
+          ...(mobileSpotChoice === "verify"
+            ? {
+                mobileSpotAction: {
+                  action: "verify" as const,
+                  source: spotSource,
+                  verifiedOn: spotVerifiedOn,
+                },
+              }
+            : mobileSpotChoice === "hide"
+              ? { mobileSpotAction: { action: "hide" as const } }
+              : {}),
           regularHours: normalizeHours(value.regularHours),
           ...(changedCity && neighborhoodId !== null
             ? { clearNeighborhood: true }
@@ -115,8 +148,29 @@ export function LocationDraftForm({
         if (outcome.ok) {
           setErrors({});
           setSaved(true);
-          setDefaults(value);
-          form.reset(value);
+          if (mobileSpotChoice === "hide") {
+            setCurrentSpot((spot) =>
+              spot === null ? null : { ...spot, visible: false },
+            );
+          } else if (mobileSpotChoice === "verify") {
+            setCurrentSpot({
+              visible: true,
+              source: spotSource.trim(),
+              verifiedOn: spotVerifiedOn,
+              verifiedCoordinates: {
+                latitude: Number(value.latitude),
+                longitude: Number(value.longitude),
+              },
+            });
+          }
+          const next = {
+            ...value,
+            mobileSpotChoice: "none" as const,
+            spotSource: "",
+            spotVerifiedOn: "",
+          };
+          setDefaults(next);
+          form.reset(next);
           return;
         }
         setErrors({
@@ -137,6 +191,8 @@ export function LocationDraftForm({
   const submitting = useStore(form.store, (state) => state.isSubmitting);
   const regionId = useStore(form.store, (state) => state.values.regionId);
   const cityId = useStore(form.store, (state) => state.values.cityId);
+  const latitude = useStore(form.store, (state) => state.values.latitude);
+  const longitude = useStore(form.store, (state) => state.values.longitude);
 
   useEffect(() => {
     if (!dirty) {
@@ -292,6 +348,104 @@ export function LocationDraftForm({
         {field("postalCode", "Postal code")}
         {field("latitude", "Latitude")}
         {field("longitude", "Longitude")}
+        <fieldset>
+          <legend>Mobile spot marker</legend>
+          <p>
+            {currentSpot === null
+              ? "No verified mobile spot."
+              : `Current marker: ${currentSpot.visible ? "visible" : "hidden"} in the draft; verified ${currentSpot.verifiedOn} from ${currentSpot.source} at ${currentSpot.verifiedCoordinates.latitude}, ${currentSpot.verifiedCoordinates.longitude}.`}
+          </p>
+          {currentSpot?.visible &&
+            (latitude.trim() === "" ||
+              longitude.trim() === "" ||
+              Number(latitude) !== currentSpot.verifiedCoordinates.latitude ||
+              Number(longitude) !==
+                currentSpot.verifiedCoordinates.longitude) && (
+              <p role="status">
+                The coordinates changed since verification. Verify the new spot
+                or hide the marker before publishing.
+              </p>
+            )}
+          <p>
+            Verify the business will be at these coordinates before showing a
+            marker. Changes require separate publication.
+          </p>
+          <form.Field name="mobileSpotChoice">
+            {(api) => (
+              <label>
+                Mobile spot action
+                <select
+                  value={api.state.value}
+                  aria-invalid={
+                    errors.mobileSpot === undefined ? undefined : true
+                  }
+                  aria-describedby={
+                    errors.mobileSpot === undefined
+                      ? undefined
+                      : `${prefix}-mobile-spot-error`
+                  }
+                  onChange={(event) => {
+                    const choice = event.target.value;
+                    if (
+                      choice === "none" ||
+                      choice === "verify" ||
+                      choice === "hide"
+                    ) {
+                      setSaved(false);
+                      api.handleChange(choice);
+                    }
+                  }}
+                >
+                  <option value="none">No change</option>
+                  <option value="verify">Verify and show marker</option>
+                  <option value="hide" disabled={currentSpot === null}>
+                    Hide marker
+                  </option>
+                </select>
+              </label>
+            )}
+          </form.Field>
+          <form.Subscribe selector={(state) => state.values.mobileSpotChoice}>
+            {(choice) =>
+              choice === "verify" && (
+                <>
+                  <form.Field name="spotSource">
+                    {(api) => (
+                      <label>
+                        Spot verification source
+                        <input
+                          value={api.state.value}
+                          onChange={(event) =>
+                            api.handleChange(event.target.value)
+                          }
+                        />
+                      </label>
+                    )}
+                  </form.Field>
+                  <form.Field name="spotVerifiedOn">
+                    {(api) => (
+                      <label>
+                        Spot verified on
+                        <input
+                          type="date"
+                          value={api.state.value}
+                          onChange={(event) =>
+                            api.handleChange(event.target.value)
+                          }
+                        />
+                      </label>
+                    )}
+                  </form.Field>
+                </>
+              )
+            }
+          </form.Subscribe>
+          {errors.mobileSpot !== undefined && (
+            <p id={`${prefix}-mobile-spot-error`} role="alert">
+              {errors.mobileSpot}
+            </p>
+          )}
+        </fieldset>
         {field("website", "Location website")}
         {field("hoursInfoUrl", "Hours information URL")}
         <form.Field name="regularHours">

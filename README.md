@@ -603,6 +603,15 @@ deployment before all records are reviewed and the coordinated cutover is ready.
 It is a public build setting, not a secret or an authorization control. Remove
 the flag and legacy filter after the cutover and public output are verified.
 
+In the location editor, choose **Verify and show marker** only after confirming
+that a mobile business will be at the entered coordinates; record the source
+and verification date. The server records those coordinates with the evidence
+and rejects future dates using the current UTC date. Choose **Hide marker**
+after a temporary event to retain the location, coordinates, and evidence.
+Both actions save drafts only and need a separate publication. A changed
+coordinate requires a new verification or a hidden marker before publication;
+there is no automatic expiration.
+
 State-changing requests to admin route handlers (not only server functions)
 must pass origin validation: requests that are cross-site, from another
 origin, or without `Sec-Fetch-Site`/`Origin`/`Referer` headers are rejected

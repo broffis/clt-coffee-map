@@ -1,10 +1,19 @@
 import { postDraftRequest, type SaveOutcome } from "./draft-request";
 import type { RegularHours } from "../domain/hours";
+import type { MobileSpot } from "../domain/location";
 
 export interface LocationDraftValues {
   readonly shopId: string;
   readonly type: string;
   readonly format?: string;
+  readonly mobileSpot?: MobileSpot | null;
+  readonly mobileSpotAction?:
+    | { readonly action: "hide" }
+    | {
+        readonly action: "verify";
+        readonly source: string;
+        readonly verifiedOn: string;
+      };
   readonly streetLine1: string;
   readonly streetLine2: string;
   readonly postalCode: string;

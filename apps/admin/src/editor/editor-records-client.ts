@@ -1,5 +1,6 @@
 import type { PhotoValue } from "./ShopDraftForm";
 import type { RegularHours } from "../domain/hours";
+import type { MobileSpot } from "../domain/location";
 
 export interface EditorLocationRecord {
   readonly id: string;
@@ -9,6 +10,7 @@ export interface EditorLocationRecord {
   readonly neighborhoodId: string | null;
   readonly type: string;
   readonly format?: string;
+  readonly mobileSpot?: MobileSpot | null;
   readonly streetLine1: string;
   readonly streetLine2: string;
   readonly postalCode: string;
