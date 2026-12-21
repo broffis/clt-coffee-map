@@ -16,6 +16,9 @@ export const locationTypes = [
   "coffee roaster",
 ] as const;
 
+export type ShopType = "roaster" | "cafe" | "bakery";
+export type LocationFormat = "brick-and-mortar" | "mobile";
+
 export interface DiscoveryLocation {
   readonly id: string;
   readonly shopId: string;
@@ -45,8 +48,8 @@ export interface DiscoveryFilters {
   readonly neighborhoodId: string;
   readonly type: string;
   readonly mapBounds: MapBounds | null;
-  readonly shopTypes?: readonly ("roaster" | "cafe" | "bakery")[];
-  readonly locationFormats?: readonly ("brick-and-mortar" | "mobile")[];
+  readonly shopTypes?: readonly ShopType[];
+  readonly locationFormats?: readonly LocationFormat[];
 }
 
 export interface MapBounds {

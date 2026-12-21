@@ -196,6 +196,108 @@ describe("public application scaffold", () => {
     ).toBeVisible();
   });
 
+  it("supports separate multi-select shop types and location formats when enabled", () => {
+    render(
+      <Directory
+        classificationEnabled
+        data={{
+          ok: true,
+          shops: [
+            {
+              id: "roaster",
+              details: { name: "Bean Roasters", type: "roaster" },
+              locations: [
+                {
+                  id: "fixed",
+                  shopId: "roaster",
+                  details: {
+                    format: "brick-and-mortar",
+                    coordinates: [35.2, -80.8],
+                  },
+                },
+                {
+                  id: "mobile",
+                  shopId: "roaster",
+                  details: { format: "mobile" },
+                },
+              ],
+            },
+            {
+              id: "bakery",
+              details: { name: "Bread Bakery", type: "bakery" },
+              locations: [
+                {
+                  id: "bakery-mobile",
+                  shopId: "bakery",
+                  details: {
+                    format: "mobile",
+                    mapVisible: true,
+                    coordinates: [35.2, -80.8],
+                  },
+                },
+              ],
+            },
+            {
+              id: "cafe",
+              details: { name: "Cafe Shop", type: "cafe" },
+              locations: [
+                {
+                  id: "cafe-fixed",
+                  shopId: "cafe",
+                  details: { format: "brick-and-mortar" },
+                },
+              ],
+            },
+          ],
+        }}
+      />,
+    );
+    expect(screen.queryByLabelText("Type")).not.toBeInTheDocument();
+    expect(screen.getByText("2 mapped locations")).toBeVisible();
+    expect(screen.getByText("Shop type: Roaster")).toBeVisible();
+    expect(
+      screen.getAllByText("Location format: Brick-and-Mortar"),
+    ).toHaveLength(2);
+    expect(screen.getAllByText("Location format: Mobile")).toHaveLength(2);
+    fireEvent.click(screen.getByRole("checkbox", { name: "Roaster" }));
+    fireEvent.click(screen.getByRole("checkbox", { name: "Bakery" }));
+    fireEvent.click(screen.getByRole("checkbox", { name: "Mobile" }));
+    expect(screen.getByText("Bean Roasters")).toBeVisible();
+    expect(screen.getByText("Bread Bakery")).toBeVisible();
+    expect(screen.queryByText("Cafe Shop")).not.toBeInTheDocument();
+    expect(screen.getAllByText("(1 location)")).toHaveLength(2);
+    expect(screen.getByText("1 mapped locations")).toBeVisible();
+  });
+
+  it("does not guess missing classifications and can clear a selection", () => {
+    const data = {
+      ok: true as const,
+      shops: [
+        {
+          id: "legacy",
+          details: { name: "Legacy" },
+          locations: [
+            { id: "l1", shopId: "legacy", details: { type: "cafe" } },
+          ],
+        },
+      ],
+    };
+    const { rerender } = render(
+      <Directory data={data} classificationEnabled />,
+    );
+    expect(screen.getByText("Shop type: Not classified")).toBeVisible();
+    expect(screen.getByText("Location format: Not classified")).toBeVisible();
+    fireEvent.click(screen.getByRole("checkbox", { name: "Cafe" }));
+    expect(screen.getByText("No shops match these filters.")).toBeVisible();
+    fireEvent.click(screen.getByRole("checkbox", { name: "Cafe" }));
+    expect(screen.getByText("Legacy")).toBeVisible();
+    rerender(<Directory data={data} />);
+    expect(screen.getByLabelText("Type")).toBeVisible();
+    expect(
+      screen.queryByRole("group", { name: "Shop type" }),
+    ).not.toBeInTheDocument();
+  });
+
   it("renders detail unavailable and fallback public values", () => {
     render(<ShopDetailContent data={{ ok: false, error: "not-found" }} />, {
       container: document,

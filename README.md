@@ -596,6 +596,13 @@ the saved database and public deployment before retrying. A webhook regeneration
 failure after a confirmed commit must be retried separately, not by reapplying
 the cutover. No automatic rollback or recovery mechanism is provided.
 
+The public app keeps its legacy type filter by default. The temporary build-time
+setting `VITE_PUBLIC_CLASSIFICATION_DISCOVERY=true` enables separate multi-select
+shop-type and location-format filters and labels. Do not enable it for a public
+deployment before all records are reviewed and the coordinated cutover is ready.
+It is a public build setting, not a secret or an authorization control. Remove
+the flag and legacy filter after the cutover and public output are verified.
+
 State-changing requests to admin route handlers (not only server functions)
 must pass origin validation: requests that are cross-site, from another
 origin, or without `Sec-Fetch-Site`/`Origin`/`Referer` headers are rejected
