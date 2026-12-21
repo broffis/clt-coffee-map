@@ -103,8 +103,10 @@ export function LocationDraftForm({
         return;
       onBusyChange?.(true);
       try {
+        const { format, ...otherValues } = value;
         const outcome = await save({
-          ...value,
+          ...otherValues,
+          ...(format ? { format } : {}),
           regularHours: normalizeHours(value.regularHours),
           ...(changedCity && neighborhoodId !== null
             ? { clearNeighborhood: true }
@@ -149,7 +151,11 @@ export function LocationDraftForm({
     name: FieldName,
     label: string,
     control: "input" | "select" = "input",
-    options: readonly { value: string; label: string }[] = [],
+    options: readonly {
+      value: string;
+      label: string;
+      disabled?: boolean;
+    }[] = [],
   ) {
     const errorId = `${prefix}-${name}-error`;
     const error = errors[name];
@@ -159,7 +165,7 @@ export function LocationDraftForm({
           const shared = {
             id: `${prefix}-${name}`,
             name,
-            value: api.state.value,
+            value: api.state.value ?? "",
             "aria-invalid": error === undefined ? undefined : (true as const),
             "aria-describedby": error === undefined ? undefined : errorId,
             "aria-required": REQUIRED.includes(name)
@@ -181,7 +187,11 @@ export function LocationDraftForm({
                   onChange={(event) => change(event.target.value)}
                 >
                   {options.map((option) => (
-                    <option key={option.value} value={option.value}>
+                    <option
+                      key={option.value}
+                      value={option.value}
+                      disabled={option.disabled}
+                    >
                       {option.label}
                     </option>
                   ))}
@@ -237,6 +247,15 @@ export function LocationDraftForm({
           "select",
           TYPES.map((type) => ({ value: type, label: type })),
         )}
+        {field("format", "Location format", "select", [
+          {
+            value: "",
+            label: "Not classified",
+            disabled: Boolean(defaults.format),
+          },
+          { value: "brick-and-mortar", label: "Brick-and-Mortar" },
+          { value: "mobile", label: "Mobile" },
+        ])}
         {geography === null && (
           <p role="alert">
             City configuration is unavailable. Configure

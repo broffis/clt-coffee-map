@@ -1,6 +1,11 @@
 import type { SessionVerifier } from "../authentication/session";
 import { requireRequestPermission } from "../authorization/request";
-import type { LocationDetails, LocationType } from "../domain/location";
+import {
+  type LocationDetails,
+  type LocationFormat,
+  type LocationType,
+  validateLocationFormat,
+} from "../domain/location";
 import type { AccessRepository } from "../persistence/access-repository";
 import type { Repositories } from "../persistence/repositories";
 import type { RegionDefaults } from "./region-defaults";
@@ -26,6 +31,7 @@ type ErrorField =
   | "form"
   | "shopId"
   | "type"
+  | "format"
   | "cityId"
   | "regularHours"
   | "hoursInfoUrl"
@@ -84,6 +90,16 @@ export async function saveLocationDraft(
   const website = text(fields.website);
   const hoursInfoUrl = text(fields.hoursInfoUrl);
   const errors: LocationDraftErrors = {};
+  let format: LocationFormat | undefined;
+  if (fields.format !== undefined) {
+    try {
+      validateLocationFormat(fields.format);
+      format = fields.format;
+    } catch (error) {
+      if (!(error instanceof RangeError)) throw error;
+      errors.format = error.message;
+    }
+  }
   let regularHours: LocationDetails["regularHours"] = null;
   if (fields.regularHours !== undefined) {
     try {
@@ -226,6 +242,7 @@ export async function saveLocationDraft(
           ? base.hoursInfoUrl
           : orNull(hoursInfoUrl),
       type: type as LocationType,
+      ...(format === undefined ? {} : { format }),
       coordinates,
       address:
         streetLine1 === null && streetLine2 === null && postalCode === null

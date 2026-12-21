@@ -50,6 +50,36 @@ async function setup() {
 }
 
 describe("saveLocationDraft", () => {
+  it("saves a location format in the draft while preserving its published snapshot", async () => {
+    const { repositories, deps } = await setup();
+    await saveLocationDraft(deps, request, input);
+    const before = await repositories.locations.get("loc-new");
+    if (before === null) throw new Error("Missing location.");
+    await repositories.locations.save({ ...before, published: before.draft });
+    expect(
+      await saveLocationDraft(deps, request, {
+        ...input,
+        id: "loc-new",
+        format: "mobile",
+      }),
+    ).toEqual({ ok: true, id: "loc-new" });
+    const after = await repositories.locations.get("loc-new");
+    expect(after?.draft.format).toBe("mobile");
+    expect(after?.published).toEqual(before.draft);
+    await saveLocationDraft(deps, request, { ...input, id: "loc-new" });
+    expect((await repositories.locations.get("loc-new"))?.draft.format).toBe(
+      "mobile",
+    );
+  });
+
+  it("rejects invalid location formats without saving", async () => {
+    const { repositories, deps } = await setup();
+    expect(
+      await saveLocationDraft(deps, request, { ...input, format: "cafe" }),
+    ).toMatchObject({ ok: false, errors: { format: expect.any(String) } });
+    expect(await repositories.locations.listByShop("shop-1")).toEqual([]);
+  });
+
   it("saves verified weekly hours with split and overnight periods", async () => {
     const { repositories, deps } = await setup();
     const regularHours = {

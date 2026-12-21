@@ -8,6 +8,7 @@ export interface EditorLocationRecord {
   readonly regionId: string;
   readonly neighborhoodId: string | null;
   readonly type: string;
+  readonly format?: string;
   readonly streetLine1: string;
   readonly streetLine2: string;
   readonly postalCode: string;

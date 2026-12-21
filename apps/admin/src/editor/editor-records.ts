@@ -54,6 +54,7 @@ export async function handleEditorRecords(
             regionId: draft.regionId,
             neighborhoodId: draft.neighborhoodId,
             type: draft.type,
+            ...(draft.format === undefined ? {} : { format: draft.format }),
             streetLine1: draft.address?.streetLine1 ?? "",
             streetLine2: draft.address?.streetLine2 ?? "",
             postalCode: draft.address?.postalCode ?? "",

@@ -4,6 +4,7 @@ import type { RegularHours } from "../domain/hours";
 export interface LocationDraftValues {
   readonly shopId: string;
   readonly type: string;
+  readonly format?: string;
   readonly streetLine1: string;
   readonly streetLine2: string;
   readonly postalCode: string;

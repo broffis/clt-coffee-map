@@ -56,6 +56,20 @@ async function setup() {
 }
 
 describe("editor records endpoint", () => {
+  it("returns the draft location format without substituting the published value", async () => {
+    const { repositories, deps } = await setup();
+    await repositories.locations.save({
+      id: "loc-1",
+      shopId: "shop-1",
+      draft: { ...details, format: "mobile" },
+      published: { ...details, format: "brick-and-mortar" },
+    });
+    const response = await handleEditorRecords(deps, request);
+    expect(await response.json()).toMatchObject({
+      shops: [{ locations: [{ id: "loc-1", format: "mobile" }] }],
+    });
+  });
+
   it("returns existing hours and geography for editing", async () => {
     const { repositories, deps } = await setup();
     const regularHours = {

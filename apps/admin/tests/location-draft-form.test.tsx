@@ -36,6 +36,35 @@ function type(label: string, value: string) {
 }
 
 describe("LocationDraftForm", () => {
+  it("edits an existing location format and submits it as a draft change", async () => {
+    const { save } = setup(
+      { ok: true },
+      {
+        shopId: "s1",
+        type: "cafe",
+        format: "mobile",
+        regionId: "North Carolina",
+        cityId: "Charlotte",
+        streetLine1: "",
+        streetLine2: "",
+        postalCode: "",
+        latitude: "",
+        longitude: "",
+        website: "",
+        hoursInfoUrl: "",
+        regularHours: null,
+      },
+    );
+    expect(screen.getByLabelText("Location format")).toHaveValue("mobile");
+    type("Location format", "brick-and-mortar");
+    fireEvent.click(screen.getByRole("button", { name: "Save location" }));
+    await waitFor(() =>
+      expect(save).toHaveBeenCalledWith(
+        expect.objectContaining({ format: "brick-and-mortar" }),
+      ),
+    );
+  });
+
   it("capitalizes city names without state prefixes while saving their IDs", async () => {
     const save = vi.fn(async (_values: LocationDraftValues) => ({
       ok: true as const,
