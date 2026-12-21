@@ -1,3 +1,4 @@
+import { INVALID_SHOP_TYPE } from "./classification-messages";
 import { validateIdentifier } from "./identifiers";
 import {
   type ContactLinks,
@@ -11,7 +12,7 @@ export type ShopType = "roaster" | "cafe" | "bakery";
 
 export function validateShopType(value: unknown): asserts value is ShopType {
   if (value !== "roaster" && value !== "cafe" && value !== "bakery") {
-    throw new RangeError("Choose a valid shop type.");
+    throw new RangeError(INVALID_SHOP_TYPE);
   }
 }
 

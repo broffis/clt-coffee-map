@@ -523,6 +523,15 @@ ODbL and Overture attribution links, plus a link to the prerendered
 output; the data-licenses page must not be the only attribution. Review
 applicable license and notice requirements before publishing data.
 
+Publishing a location requires a valid shop type and location format. For a
+shop already published, its **published** shop type must be classified; a
+draft type is not published implicitly when publishing a location. Republishing
+shared shop details requires a classified shop draft. Existing unclassified
+snapshots remain readable, and unpublishing a location or retrying photo
+delivery remains available. Classify through the review/cutover workflow or
+deliberately publish the relevant draft before trying again; republishing
+shop details publishes all of that shop's draft details, not just its type.
+
 Publishing a location or republishing shared shop details saves the Atlas
 snapshot first, then POSTs a server-only publication event to the configured
 `PUBLIC_REGENERATION_WEBHOOK_URL`. The URL must be HTTPS and is never exposed
@@ -544,8 +553,9 @@ The signed-in admin workspace also offers **Preview publish all** and
 **Preview unpublish all**. Both include records hidden by filters and require
 current `shop:publish` permission for preview and execution. Preview lists
 affected IDs; confirmation rechecks that the database matches the preview.
-Bulk publish validates every draft, then replaces all shop and location
-snapshots, including shop snapshots without locations. Any invalid draft
+Bulk publish requires a valid shop type on every shop draft and a valid format
+on every location draft. It validates every draft, then replaces all shop and
+location snapshots, including shop snapshots without locations. Any invalid draft
 prevents all database changes. Bulk unpublish clears published location
 snapshots but retains shop snapshots; shops without a published location are
 not publicly visible.

@@ -11,8 +11,8 @@ import {
 
 const shop: Shop = {
   id: "shop-1",
-  draft: { name: "New name", links: null, sources: null },
-  published: { name: "Old name", links: null, sources: null },
+  draft: { name: "New name", type: "cafe", links: null, sources: null },
+  published: { name: "Old name", type: "cafe", links: null, sources: null },
 };
 
 const location: ShopLocation = {
@@ -23,6 +23,7 @@ const location: ShopLocation = {
     cityId: "city-1",
     neighborhoodId: null,
     type: "cafe",
+    format: "brick-and-mortar",
     coordinates: null,
     address: null,
     links: null,
@@ -38,6 +39,32 @@ const location: ShopLocation = {
 };
 
 describe("bulk publication planning", () => {
+  it("reports missing classifications in bulk publish but permits unpublication", () => {
+    const { type: _type, ...legacyShopDraft } = shop.draft;
+    const { format: _format, ...legacyLocationDraft } = location.draft;
+    const legacyShop = { ...shop, draft: legacyShopDraft };
+    const publishedLocation = {
+      ...location,
+      draft: legacyLocationDraft,
+      published: legacyLocationDraft,
+    };
+    const result = planBulkPublication(
+      "publish",
+      [legacyShop],
+      [publishedLocation],
+    );
+    expect(result.issues).toEqual([
+      "Shop shop-1: Choose a valid shop type.",
+      "Location location-1: Choose a valid location format.",
+    ]);
+    expect(
+      planBulkPublication("unpublish", [legacyShop], [publishedLocation]),
+    ).toMatchObject({
+      issues: [],
+      locations: [{ published: null }],
+    });
+  });
+
   it("publishes current drafts, including shops without locations", () => {
     const emptyShop = { ...shop, id: "shop-2", published: null };
     const result = planBulkPublication(

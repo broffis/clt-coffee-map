@@ -1,3 +1,4 @@
+import { INVALID_LOCATION_FORMAT } from "./classification-messages";
 import {
   copyRegularHours,
   type RegularHours,
@@ -39,7 +40,7 @@ export function validateLocationFormat(
   value: unknown,
 ): asserts value is LocationFormat {
   if (value !== "brick-and-mortar" && value !== "mobile") {
-    throw new RangeError("Choose a valid location format.");
+    throw new RangeError(INVALID_LOCATION_FORMAT);
   }
 }
 

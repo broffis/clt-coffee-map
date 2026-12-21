@@ -6,7 +6,7 @@ function setup() {
   const shops = [
     {
       _id: "s1",
-      draft: { name: "One", links: null, sources: null },
+      draft: { name: "One", type: "cafe", links: null, sources: null },
       published: null,
     },
   ];
@@ -84,6 +84,15 @@ describe("MongoDB bulk publication store", () => {
     const preview = await store.preview("publish");
     const result = await store.apply("publish", preview.token);
     expect(result.issues).toHaveLength(1);
+    expect(bulkWrite).not.toHaveBeenCalled();
+  });
+
+  it("performs no writes when a draft has an invalid classification", async () => {
+    const { store, shops, bulkWrite } = setup();
+    shops[0].draft.type = "mobile";
+    const preview = await store.preview("publish");
+    const result = await store.apply("publish", preview.token);
+    expect(result.issues).toEqual(["Shop s1: Choose a valid shop type."]);
     expect(bulkWrite).not.toHaveBeenCalled();
   });
 

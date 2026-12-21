@@ -1,6 +1,11 @@
+import { INVALID_PUBLISHED_SHOP_TYPE } from "./classification-messages";
 import { validateIdentifier } from "./identifiers";
-import { publishLocationDetails, type ShopLocation } from "./location";
-import { publishShopDetails, type Shop } from "./shop";
+import {
+  publishLocationDetails,
+  type ShopLocation,
+  validateLocationFormat,
+} from "./location";
+import { publishShopDetails, type Shop, validateShopType } from "./shop";
 
 export function publishShopLocation(
   shop: Shop,
@@ -10,6 +15,15 @@ export function publishShopLocation(
   if (location.shopId !== shop.id) {
     throw new Error("Location does not belong to the shop.");
   }
+  try {
+    validateShopType(
+      shop.published === null ? shop.draft.type : shop.published.type,
+    );
+  } catch (error) {
+    if (!(error instanceof RangeError) || shop.published === null) throw error;
+    throw new RangeError(INVALID_PUBLISHED_SHOP_TYPE);
+  }
+  validateLocationFormat(location.draft.format);
 
   return {
     shop: shop.published === null ? publishShopDetails(shop) : shop,
@@ -23,6 +37,7 @@ export function republishShopDetails(shop: Shop): Shop {
       "Publish a location before republishing shop details.",
     );
   }
+  validateShopType(shop.draft.type);
   return publishShopDetails(shop);
 }
 
