@@ -580,6 +580,19 @@ status before retrying. No automatic rollback or bulk recovery tool exists.
 
 ### One-time classification review and cutover
 
+The isolated transaction and recovery integration tests require a local
+`mongod` binary and run separately from the normal test suite:
+
+```sh
+MONGOD_BIN=/absolute/path/to/mongod pnpm exec vitest run --config apps/admin/integration/vitest.config.ts
+```
+
+They start their own unauthenticated temporary replica set on loopback with
+synthetic data, then stop it and remove its temporary data directory. They do
+not accept an existing database URI or connect to Atlas. The tests exercise real
+transaction rollback and restoration to a fresh database; they do not establish
+production permissions, backups, deployment behavior, or a live recovery procedure.
+
 The temporary classification review lists every shop and location, including
 drafts and shops without locations. Suggestions are not approvals. Confirm each
 record explicitly; changing a record after confirmation can make its review
