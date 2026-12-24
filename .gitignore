@@ -4,6 +4,7 @@ dist/
 .tanstack/
 .vercel/
 coverage/
+storybook-static/
 *.tsbuildinfo
 .env
 .env.*

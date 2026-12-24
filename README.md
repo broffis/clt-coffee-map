@@ -10,6 +10,9 @@ See the [project glossary](docs/glossary.md) for product, data, and technical
 terminology, and the [data dictionary](docs/data-dictionary.md) for record
 fields and their meanings.
 
+See the [shared component plan](docs/shared-component-plan.md) for the proposed
+public/admin UI package and incremental migration.
+
 See the [service provisioning checklist](docs/service-provisioning.md) for
 remaining development and production setup across Atlas, Clerk, storage, and
 hosting. The GitHub Project remains the work-status tracker.
@@ -30,6 +33,11 @@ pnpm dev:public
 Public development runs at `http://127.0.0.1:3000`. In another terminal, run
 `pnpm dev:admin` for the separate admin shell at `http://127.0.0.1:3001`.
 Both commands fail if their port is occupied rather than silently switching.
+
+Run `pnpm storybook` to review shared components independently at
+`http://127.0.0.1:6006`; no app server or service credentials are required.
+`pnpm storybook:build` creates a static Storybook in `storybook-static/`.
+Storybook CLI telemetry is disabled by these scripts.
 
 ### Preview discovery with sample data
 
@@ -56,6 +64,8 @@ dependencies have caused this locally.
 - `apps/admin`: independent TanStack Start app with Clerk sign-in, server
   authorization, shop editing, and a private suggestion inbox.
 - `packages/suggestions`: shared submission validation and private inbox types.
+- `packages/ui`: shared presentation components and their stylesheet; see its
+  [usage guide](packages/ui/README.md).
 - `static`: existing public assets, served by the public app; the original logo
   remains at `static/images/logos/CLTCOFFEE.png`.
 - `tests/setup.ts`: isolated DOM test setup, including cleanup and a jsdom
@@ -85,6 +95,7 @@ Run these from the repository root:
 | `pnpm test:watch` | Watch unit/integration tests |
 | `pnpm test:coverage` | Combined unit/integration coverage with a 90% branch gate |
 | `pnpm build` | Build both apps and prerender the public homepage and data-licenses page |
+| `pnpm storybook:build` | Build the standalone component catalog |
 
 Coverage includes all first-party `apps/*/src/**/*.{ts,tsx}`, even unimported
 files; only generated route trees and declarations are excluded. The initial
