@@ -27,10 +27,11 @@ shared library. It must start without running either application or connecting
 to Clerk, databases or other services. Keep Storybook and its addons as
 development tooling, not dependencies of the production component runtime.
 
-- Set up a compatible React/Vite Storybook version for the pinned workspace
-  toolchain, with a root command to start it and a command to build it. Select
-  and document the version, configuration, dependency rationale, maintenance,
-  licensing, bundle separation and replacement/removal steps when implementing.
+- Use `@storybook/tanstack-react` for its React/Vite foundation and
+  router-aware stories and TanStack Start mocks, with a root command to start
+  and build it. The shared UI package itself remains router-independent.
+  Document version, configuration, dependency rationale, maintenance,
+  licensing, bundle separation and replacement/removal steps.
 - Add stories as components are introduced, using fictional fixtures. Cover
   meaningful variants and states such as disabled, focus, errors, interactive
   callbacks, dialog dismissal and filter selections, plus narrow and wide
@@ -249,6 +250,6 @@ composition, filter and dialog APIs, and style import order against real
 consumers. Choose bundle measurement tooling and any performance budget based
 on measured baselines. Decide whether any field variants deserve separate
 components only after testing their native semantics and layout needs. Choose
-the compatible Storybook version, addons and mocking approach during setup.
+Storybook addons and an app-specific mocking approach as needs arise.
 Tailwind integration and broader visual redesign are separate decisions, not
 prerequisites for the first shared components.

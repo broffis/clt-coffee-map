@@ -7,11 +7,14 @@
   color: #242522;
   font: inherit;
   cursor: pointer;
+  transition: none;
 }
 
 .ui-button:hover:not(:disabled) {
   border-color: #305d49;
   background: #f1f5f2;
+  box-shadow: none;
+  transform: none;
 }
 
 .ui-button:focus-visible {
