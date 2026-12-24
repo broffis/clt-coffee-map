@@ -10,6 +10,9 @@ See the [project glossary](docs/glossary.md) for product, data, and technical
 terminology, and the [data dictionary](docs/data-dictionary.md) for record
 fields and their meanings.
 
+See the [shared component plan](docs/shared-component-plan.md) for the proposed
+public/admin UI package and incremental migration.
+
 See the [service provisioning checklist](docs/service-provisioning.md) for
 remaining development and production setup across Atlas, Clerk, storage, and
 hosting. The GitHub Project remains the work-status tracker.
