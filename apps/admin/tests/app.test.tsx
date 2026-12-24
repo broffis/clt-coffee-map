@@ -68,6 +68,12 @@ describe("admin sign-in", () => {
     session.signedIn = true;
     await renderAdmin();
     expect(await screen.findByLabelText("Reviewed import JSON")).toBeVisible();
+    expect(
+      screen.queryByRole("heading", { name: "Classification review" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Preview cutover" }),
+    ).not.toBeInTheDocument();
   });
 
   it.each([

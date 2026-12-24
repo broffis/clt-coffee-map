@@ -1,13 +1,6 @@
 import { Show, SignInButton, UserButton } from "@clerk/tanstack-react-start";
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
-import { ClassificationReview } from "../classification/ClassificationReview";
-import {
-  confirmClassification,
-  loadClassificationReview,
-  requestClassificationCutover,
-  retryClassificationRegeneration,
-} from "../classification/classification-client";
 import { requestBulkPublication } from "../editor/bulk-publication-client";
 import {
   loadCandidateRequest,
@@ -97,12 +90,6 @@ export function Home() {
         <SuggestionInbox
           load={loadSuggestionsRequest}
           action={suggestionActionRequest}
-        />
-        <ClassificationReview
-          load={loadClassificationReview}
-          confirm={confirmClassification}
-          cutover={requestClassificationCutover}
-          regenerate={retryClassificationRegeneration}
         />
         <h2>Shops and locations</h2>
         <p>Saving creates or updates unpublished drafts only.</p>

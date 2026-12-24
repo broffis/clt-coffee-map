@@ -3,7 +3,6 @@
   "include": [
     "src",
     "tests",
-    "integration",
     "scripts",
     "vite.config.ts",
     "../../tests/setup.ts"

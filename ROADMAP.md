@@ -24,12 +24,17 @@ Build a public, account-free directory that makes it easy to find local spots.
   source and last-verified date, reviewing them every three months and sooner
   when changes are reported. Link to the shop for current/holiday information;
   do not guess missing hours.
-- Include mobile coffee businesses without a fixed location in the list without
-  placing them on the map.
-- Let visitors search or filter shops by neighborhood and type, such as cafe,
-  bakery, or mobile coffee business.
-- Assign each location one primary type: cafe, bakery, mobile coffee, or coffee
-  roaster. Revisit the categories as the directory grows.
+- Include mobile coffee businesses in the list; map them only at an
+  administrator-verified spot. A spot may be recurring or a one-time event;
+  administrators manually hide ended markers and publish that change.
+- Let visitors search by name and independently filter by neighborhood, shop
+  type, and location format, with consistent map and list results.
+- Assign each shop one primary type: Roaster, Cafe, or Bakery. A roaster itself
+  roasts coffee; selling another business's beans does not make it a roaster.
+  Choose Roaster or Bakery case by case when both apply.
+- Assign each location one format: Brick-and-Mortar or Mobile. A movable setup
+  remains Mobile even at a fixed spot; a fixed kiosk can be Brick-and-Mortar.
+  Independent businesses selling a roaster's beans are not that roaster's locations.
 - Include the bean roaster, coffee options (espresso, drip, pour-over, cold
   brew, and milk drinks), non-coffee drinks, and food when known. Food options
   include baked goods, sandwiches, full menu, breakfast items, and salads.

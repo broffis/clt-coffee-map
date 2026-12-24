@@ -528,7 +528,7 @@ shop already published, its **published** shop type must be classified; a
 draft type is not published implicitly when publishing a location. Republishing
 shared shop details requires a classified shop draft. Existing unclassified
 snapshots remain readable, and unpublishing a location or retrying photo
-delivery remains available. Classify through the review/cutover workflow or
+delivery remains available. Classify through the shop and location editors or
 deliberately publish the relevant draft before trying again; republishing
 shop details publishes all of that shop's draft details, not just its type.
 
@@ -578,53 +578,19 @@ saved and the public site potentially stale. Network or transaction errors
 can leave the outcome uncertain; inspect records, delivery, and deployment
 status before retrying. No automatic rollback or bulk recovery tool exists.
 
-### One-time classification review and cutover
+### Shop classification and location format
 
-The isolated transaction and recovery integration tests require a local
-`mongod` binary and run separately from the normal test suite:
+Choose one primary shop type (Roaster, Cafe, or Bakery) in the shop editor and
+one location format (Brick-and-Mortar or Mobile) in the location editor.
+Saving updates drafts; publication is separate. Public discovery always uses
+separate multi-select shop-type and location-format filters, with OR within
+each filter and AND between filters. Missing classifications are not guessed.
 
-```sh
-MONGOD_BIN=/absolute/path/to/mongod pnpm exec vitest run --config apps/admin/integration/vitest.config.ts
-```
-
-They start their own unauthenticated temporary replica set on loopback with
-synthetic data, then stop it and remove its temporary data directory. They do
-not accept an existing database URI or connect to Atlas. The tests exercise real
-transaction rollback and restoration to a fresh database; they do not establish
-production permissions, backups, deployment behavior, or a live recovery procedure.
-
-The temporary classification review lists every shop and location, including
-drafts and shops without locations. Suggestions are not approvals. Confirm each
-record explicitly; changing a record after confirmation can make its review
-stale. The private `classificationReviews` collection stores the reviewer ID
-and review fingerprint. The editor credential needs `find`, `insert`, and
-`update` on this collection; provision it and include it in private backups.
-The public credential must not have access.
-
-Do not run the cutover until the new public projection and filters, deployment
-path, permissions, transaction behavior, and recovery have been verified in an
-isolated environment. For the actual cutover, stop **all** writers, including
-other editors, imports, publication jobs, and direct database clients. Preview
-again after stopping them and resolve every blocker. The preview check rejects
-changed data but is not a lock against concurrent inserts. Apply updates only
-classification fields in existing published snapshots; unpublished records
-stay unpublished and unrelated draft edits remain unpublished.
-
-The admin UI selects manual public refresh: a successful apply means database
-changes were saved, not that public pages were rebuilt or deployed. Rebuild and
-deploy the public app using the verified deployment procedure, then check the
-actual output and cache freshness before removing temporary migration code. If
-the apply response is lost, malformed, or reports an uncertain outcome, inspect
-the saved database and public deployment before retrying. A webhook regeneration
-failure after a confirmed commit must be retried separately, not by reapplying
-the cutover. No automatic rollback or recovery mechanism is provided.
-
-The public app keeps its legacy type filter by default. The temporary build-time
-setting `VITE_PUBLIC_CLASSIFICATION_DISCOVERY=true` enables separate multi-select
-shop-type and location-format filters and labels. Do not enable it for a public
-deployment before all records are reviewed and the coordinated cutover is ready.
-It is a public build setting, not a secret or an authorization control. Remove
-the flag and legacy filter after the cutover and public output are verified.
+The one-time classification cutover is complete. Its temporary review UI,
+endpoints, and migration tests have been removed; do not reapply it. Keep private
+pre-cutover backups and retained review metadata out of public data. The public
+database credential should grant `find` only on `shops` and `locations`, not
+private review, verification, or import metadata.
 
 In the location editor, choose **Verify and show marker** only after confirming
 that a mobile business will be at the entered coordinates; record the source

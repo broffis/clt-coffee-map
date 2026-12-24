@@ -126,18 +126,6 @@ export function getNeighborhoods(
   ].sort((left, right) => left.localeCompare(right));
 }
 
-export function getTypes(shops: readonly DiscoveryShop[]): readonly string[] {
-  return [
-    ...unique(
-      shops.flatMap((shop) =>
-        shop.locations.flatMap((location) =>
-          location.type === null ? [] : [location.type],
-        ),
-      ),
-    ),
-  ].sort((left, right) => left.localeCompare(right));
-}
-
 export function mapLocations(
   shops: readonly DiscoveryShop[],
 ): readonly MapLocation[] {

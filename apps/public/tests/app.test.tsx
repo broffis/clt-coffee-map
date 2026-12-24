@@ -135,6 +135,7 @@ describe("public application scaffold", () => {
                   details: {
                     neighborhoodId: "Uptown",
                     type: "cafe",
+                    format: "brick-and-mortar",
                     coordinates: { latitude: 35.2271, longitude: -80.8431 },
                   },
                 },
@@ -147,7 +148,7 @@ describe("public application scaffold", () => {
                 {
                   id: "location-2",
                   shopId: "shop-2",
-                  details: { type: "mobile coffee" },
+                  details: { type: "mobile coffee", format: "mobile" },
                 },
               ],
             },
@@ -185,9 +186,7 @@ describe("public application scaffold", () => {
       "true",
     );
 
-    fireEvent.change(screen.getByLabelText("Type"), {
-      target: { value: "mobile coffee" },
-    });
+    fireEvent.click(screen.getByRole("checkbox", { name: "Mobile" }));
 
     expect(screen.queryByText("Uptown Coffee")).not.toBeInTheDocument();
     expect(screen.getByText("Mobile Beans")).toBeVisible();
@@ -196,10 +195,9 @@ describe("public application scaffold", () => {
     ).toBeVisible();
   });
 
-  it("supports separate multi-select shop types and location formats when enabled", () => {
+  it("supports separate multi-select shop types and location formats by default", () => {
     render(
       <Directory
-        classificationEnabled
         data={{
           ok: true,
           shops: [
@@ -282,20 +280,14 @@ describe("public application scaffold", () => {
         },
       ],
     };
-    const { rerender } = render(
-      <Directory data={data} classificationEnabled />,
-    );
+    render(<Directory data={data} />);
     expect(screen.getByText("Shop type: Not classified")).toBeVisible();
     expect(screen.getByText("Location format: Not classified")).toBeVisible();
     fireEvent.click(screen.getByRole("checkbox", { name: "Cafe" }));
     expect(screen.getByText("No shops match these filters.")).toBeVisible();
     fireEvent.click(screen.getByRole("checkbox", { name: "Cafe" }));
     expect(screen.getByText("Legacy")).toBeVisible();
-    rerender(<Directory data={data} />);
-    expect(screen.getByLabelText("Type")).toBeVisible();
-    expect(
-      screen.queryByRole("group", { name: "Shop type" }),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("Type")).not.toBeInTheDocument();
   });
 
   it("renders detail unavailable and fallback public values", () => {
