@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.9.0](https://github.com/broffis/clt-coffee-map/compare/public-v0.8.0...public-v0.9.0) (2026-12-24)
+
+
+### Features
+
+* separate shop types from location formats ([#133](https://github.com/broffis/clt-coffee-map/issues/133)) ([578cd2c](https://github.com/broffis/clt-coffee-map/commit/578cd2ca74ad5ef15d0890647c81846014f88985))
+
 ## [0.8.0](https://github.com/broffis/clt-coffee-map/compare/public-v0.7.0...public-v0.8.0) (2026-12-17)
 
 
