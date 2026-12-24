@@ -1,4 +1,10 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { SuggestionInbox } from "../src/suggestions/SuggestionInbox";
 
@@ -74,7 +80,9 @@ describe("private suggestion inbox", () => {
     expect(await screen.findByText("Delete failed.")).toBeVisible();
     expect(action).toHaveBeenCalledWith({ id: "s1", action: "delete" });
     expect(screen.getByText("Cafe One")).toBeVisible();
-    expect(screen.getByRole("button", { name: /^delete$/i })).toHaveFocus();
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: /^delete$/i })).toHaveFocus(),
+    );
   });
 
   it("keeps keyboard focus in the delete confirmation and restores it on cancel", async () => {
@@ -105,6 +113,8 @@ describe("private suggestion inbox", () => {
     fireEvent.click(screen.getByRole("button", { name: /^delete$/i }));
     fireEvent.click(screen.getByRole("button", { name: /confirm delete/i }));
     await screen.findByText(/action saved/i);
-    expect(screen.getByRole("button", { name: /load inbox/i })).toHaveFocus();
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: /load inbox/i })).toHaveFocus(),
+    );
   });
 });
