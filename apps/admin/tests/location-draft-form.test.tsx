@@ -36,6 +36,145 @@ function type(label: string, value: string) {
 }
 
 describe("LocationDraftForm", () => {
+  it("announces mobile spot validation errors on the action control", async () => {
+    setup({
+      ok: false,
+      errors: { mobileSpot: "Enter a verification source." },
+    });
+    type("Mobile spot action", "verify");
+    fireEvent.click(screen.getByRole("button", { name: "Save location" }));
+    const error = await screen.findByRole("alert");
+    expect(error).toHaveTextContent("Enter a verification source.");
+    expect(screen.getByLabelText("Mobile spot action")).toHaveAttribute(
+      "aria-invalid",
+      "true",
+    );
+    expect(screen.getByLabelText("Mobile spot action")).toHaveAttribute(
+      "aria-describedby",
+      error.id,
+    );
+  });
+
+  it("warns when a visible mobile spot no longer matches the edited coordinates", () => {
+    setup(
+      { ok: true },
+      {
+        shopId: "s1",
+        type: "mobile coffee",
+        format: "mobile",
+        regionId: "North Carolina",
+        cityId: "Charlotte",
+        streetLine1: "",
+        streetLine2: "",
+        postalCode: "",
+        latitude: "35.2",
+        longitude: "-80.8",
+        website: "",
+        hoursInfoUrl: "",
+        regularHours: null,
+        mobileSpot: {
+          visible: true,
+          source: "Shop",
+          verifiedOn: "2026-01-01",
+          verifiedCoordinates: { latitude: 35.2, longitude: -80.8 },
+        },
+      },
+    );
+    expect(
+      screen.queryByText(/coordinates changed since verification/),
+    ).not.toBeInTheDocument();
+    type("Latitude", "35.3");
+    expect(
+      screen.getByText(/coordinates changed since verification/),
+    ).toBeVisible();
+  });
+
+  it("requires an explicit action to verify or hide a mobile marker", async () => {
+    const mobileSpot = {
+      visible: true,
+      source: "Shop announcement",
+      verifiedOn: "2026-01-01",
+      verifiedCoordinates: { latitude: 35.2, longitude: -80.8 },
+    };
+    const { save } = setup(
+      { ok: true },
+      {
+        shopId: "s1",
+        type: "mobile coffee",
+        format: "mobile",
+        regionId: "North Carolina",
+        cityId: "Charlotte",
+        streetLine1: "",
+        streetLine2: "",
+        postalCode: "",
+        latitude: "35.2",
+        longitude: "-80.8",
+        website: "",
+        hoursInfoUrl: "",
+        regularHours: null,
+        mobileSpot,
+      },
+    );
+    expect(screen.getByText(/Current marker: visible/)).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "Save location" }));
+    await waitFor(() => expect(save).toHaveBeenCalledTimes(1));
+    expect(save).toHaveBeenNthCalledWith(
+      1,
+      expect.not.objectContaining({ mobileSpotAction: expect.anything() }),
+    );
+    type("Mobile spot action", "hide");
+    fireEvent.click(screen.getByRole("button", { name: "Save location" }));
+    await waitFor(() => expect(save).toHaveBeenCalledTimes(2));
+    expect(save).toHaveBeenNthCalledWith(
+      2,
+      expect.objectContaining({ mobileSpotAction: { action: "hide" } }),
+    );
+    type("Mobile spot action", "verify");
+    type("Spot verification source", "New announcement");
+    type("Spot verified on", "2026-01-01");
+    fireEvent.click(screen.getByRole("button", { name: "Save location" }));
+    await waitFor(() => expect(save).toHaveBeenCalledTimes(3));
+    expect(save).toHaveBeenNthCalledWith(
+      3,
+      expect.objectContaining({
+        mobileSpotAction: {
+          action: "verify",
+          source: "New announcement",
+          verifiedOn: "2026-01-01",
+        },
+      }),
+    );
+  });
+
+  it("edits an existing location format and submits it as a draft change", async () => {
+    const { save } = setup(
+      { ok: true },
+      {
+        shopId: "s1",
+        type: "cafe",
+        format: "mobile",
+        regionId: "North Carolina",
+        cityId: "Charlotte",
+        streetLine1: "",
+        streetLine2: "",
+        postalCode: "",
+        latitude: "",
+        longitude: "",
+        website: "",
+        hoursInfoUrl: "",
+        regularHours: null,
+      },
+    );
+    expect(screen.getByLabelText("Location format")).toHaveValue("mobile");
+    type("Location format", "brick-and-mortar");
+    fireEvent.click(screen.getByRole("button", { name: "Save location" }));
+    await waitFor(() =>
+      expect(save).toHaveBeenCalledWith(
+        expect.objectContaining({ format: "brick-and-mortar" }),
+      ),
+    );
+  });
+
   it("capitalizes city names without state prefixes while saving their IDs", async () => {
     const save = vi.fn(async (_values: LocationDraftValues) => ({
       ok: true as const,

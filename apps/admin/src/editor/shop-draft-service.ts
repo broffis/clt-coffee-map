@@ -1,7 +1,11 @@
 import type { SessionVerifier } from "../authentication/session";
 import { requireRequestPermission } from "../authorization/request";
 import { type ShopPhoto, validateShopPhotos } from "../domain/photo";
-import type { ShopDetails } from "../domain/shop";
+import {
+  type ShopDetails,
+  type ShopType,
+  validateShopType,
+} from "../domain/shop";
 import type { AccessRepository } from "../persistence/access-repository";
 import type { Repositories } from "../persistence/repositories";
 import type { PhotoStorage } from "../photos/storage";
@@ -15,7 +19,10 @@ export interface ShopDraftDependencies {
 }
 
 export type ShopDraftErrors = Partial<
-  Record<"form" | "name" | "photos" | "logoPhotoId" | "website", string>
+  Record<
+    "form" | "name" | "type" | "photos" | "logoPhotoId" | "website",
+    string
+  >
 >;
 
 export type ShopDraftResult =
@@ -135,6 +142,16 @@ export async function saveShopDraft(
   const name = text(fields.name).trim();
   const website = text(fields.website).trim();
   const errors: ShopDraftErrors = {};
+  let shopType: ShopType | undefined;
+  if (fields.type !== undefined) {
+    try {
+      validateShopType(fields.type);
+      shopType = fields.type;
+    } catch (error) {
+      if (!(error instanceof RangeError)) throw error;
+      errors.type = error.message;
+    }
+  }
   if (name === "") {
     errors.name = "Shop name must not be blank.";
   }
@@ -183,6 +200,9 @@ export async function saveShopDraft(
   const id = existing?.id ?? deps.newId();
   const draft: ShopDetails = {
     name,
+    ...(shopType === undefined && existing?.draft.type === undefined
+      ? {}
+      : { type: shopType ?? existing?.draft.type }),
     links: website === "" ? null : { website, other: [] },
     sources: existing?.draft.sources ?? null,
     ...(photos.length > 0 ? { photos } : {}),

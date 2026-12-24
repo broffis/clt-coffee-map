@@ -1,11 +1,11 @@
 import { Show, SignInButton, UserButton } from "@clerk/tanstack-react-start";
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
+import { requestBulkPublication } from "../editor/bulk-publication-client";
 import {
   loadCandidateRequest,
   reviewCandidateRequest,
 } from "../editor/candidate-client";
-import { requestBulkPublication } from "../editor/bulk-publication-client";
 import { EditorWorkspace } from "../editor/EditorWorkspace";
 import { loadEditorRecordsRequest } from "../editor/editor-records-client";
 import { saveLocationDraftRequest } from "../editor/location-draft-client";

@@ -1,3 +1,9 @@
+import {
+  INVALID_LOCATION_FORMAT,
+  INVALID_PUBLISHED_SHOP_TYPE,
+  INVALID_SHOP_TYPE,
+} from "../domain/classification-messages";
+
 export type PublicationAction =
   | "publish-location"
   | "unpublish-location"
@@ -49,6 +55,28 @@ async function unavailableOutcome(
   };
 }
 
+async function classificationError(response: Response): Promise<string | null> {
+  try {
+    const body: unknown = await response.json();
+    if (
+      typeof body === "object" &&
+      body !== null &&
+      "errors" in body &&
+      typeof body.errors === "object" &&
+      body.errors !== null &&
+      "form" in body.errors &&
+      (body.errors.form === INVALID_SHOP_TYPE ||
+        body.errors.form === INVALID_LOCATION_FORMAT ||
+        body.errors.form === INVALID_PUBLISHED_SHOP_TYPE)
+    ) {
+      return body.errors.form;
+    }
+  } catch {
+    // Keep the generic message for malformed responses.
+  }
+  return null;
+}
+
 export async function updateLocationPublication(
   shopId: string,
   locationId: string | undefined,
@@ -87,16 +115,19 @@ export async function updateLocationPublication(
         ok: false,
         message: "This account is not approved to publish shops.",
       };
-    case 422:
+    case 422: {
+      const message = await classificationError(response);
       return {
         ok: false,
         message:
-          action === "republish-shop"
+          message ??
+          (action === "republish-shop"
             ? "The shop details could not be republished."
             : action === "retry-photo-delivery"
               ? "Photo delivery could not be retried."
-              : "This location could not be published.",
+              : "This location could not be published."),
       };
+    }
     case 503:
       return unavailableOutcome(response);
     default:

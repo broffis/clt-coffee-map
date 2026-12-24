@@ -77,6 +77,34 @@ describe("updateLocationPublication", () => {
     });
   });
 
+  it.each([
+    "Choose a valid shop type.",
+    "Choose a valid location format.",
+    "The published shop type is missing or invalid. Complete classification cutover or republish the classified shop draft; republishing applies all shop draft edits.",
+  ])("shows an actionable classification error: %s", async (message) => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      Response.json({ ok: false, errors: { form: message } }, { status: 422 }),
+    );
+    await expect(
+      updateLocationPublication("shop-1", "location-1", "publish-location"),
+    ).resolves.toEqual({ ok: false, message });
+  });
+
+  it("does not display unexpected validation details", async () => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      Response.json(
+        { ok: false, errors: { form: "Unexpected internal details" } },
+        { status: 422 },
+      ),
+    );
+    await expect(
+      updateLocationPublication("shop-1", "location-1", "publish-location"),
+    ).resolves.toEqual({
+      ok: false,
+      message: "This location could not be published.",
+    });
+  });
+
   it("explains that publication was saved when photo delivery fails", async () => {
     vi.spyOn(globalThis, "fetch").mockResolvedValue(
       Response.json({ error: "photo-delivery-pending" }, { status: 503 }),

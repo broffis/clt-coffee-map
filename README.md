@@ -523,6 +523,15 @@ ODbL and Overture attribution links, plus a link to the prerendered
 output; the data-licenses page must not be the only attribution. Review
 applicable license and notice requirements before publishing data.
 
+Publishing a location requires a valid shop type and location format. For a
+shop already published, its **published** shop type must be classified; a
+draft type is not published implicitly when publishing a location. Republishing
+shared shop details requires a classified shop draft. Existing unclassified
+snapshots remain readable, and unpublishing a location or retrying photo
+delivery remains available. Classify through the shop and location editors or
+deliberately publish the relevant draft before trying again; republishing
+shop details publishes all of that shop's draft details, not just its type.
+
 Publishing a location or republishing shared shop details saves the Atlas
 snapshot first, then POSTs a server-only publication event to the configured
 `PUBLIC_REGENERATION_WEBHOOK_URL`. The URL must be HTTPS and is never exposed
@@ -544,8 +553,9 @@ The signed-in admin workspace also offers **Preview publish all** and
 **Preview unpublish all**. Both include records hidden by filters and require
 current `shop:publish` permission for preview and execution. Preview lists
 affected IDs; confirmation rechecks that the database matches the preview.
-Bulk publish validates every draft, then replaces all shop and location
-snapshots, including shop snapshots without locations. Any invalid draft
+Bulk publish requires a valid shop type on every shop draft and a valid format
+on every location draft. It validates every draft, then replaces all shop and
+location snapshots, including shop snapshots without locations. Any invalid draft
 prevents all database changes. Bulk unpublish clears published location
 snapshots but retains shop snapshots; shops without a published location are
 not publicly visible.
@@ -567,6 +577,29 @@ the public refresh remain unverified. A failed hook leaves database changes
 saved and the public site potentially stale. Network or transaction errors
 can leave the outcome uncertain; inspect records, delivery, and deployment
 status before retrying. No automatic rollback or bulk recovery tool exists.
+
+### Shop classification and location format
+
+Choose one primary shop type (Roaster, Cafe, or Bakery) in the shop editor and
+one location format (Brick-and-Mortar or Mobile) in the location editor.
+Saving updates drafts; publication is separate. Public discovery always uses
+separate multi-select shop-type and location-format filters, with OR within
+each filter and AND between filters. Missing classifications are not guessed.
+
+The one-time classification cutover is complete. Its temporary review UI,
+endpoints, and migration tests have been removed; do not reapply it. Keep private
+pre-cutover backups and retained review metadata out of public data. The public
+database credential should grant `find` only on `shops` and `locations`, not
+private review, verification, or import metadata.
+
+In the location editor, choose **Verify and show marker** only after confirming
+that a mobile business will be at the entered coordinates; record the source
+and verification date. The server records those coordinates with the evidence
+and rejects future dates using the current UTC date. Choose **Hide marker**
+after a temporary event to retain the location, coordinates, and evidence.
+Both actions save drafts only and need a separate publication. A changed
+coordinate requires a new verification or a hidden marker before publication;
+there is no automatic expiration.
 
 State-changing requests to admin route handlers (not only server functions)
 must pass origin validation: requests that are cross-site, from another

@@ -3,9 +3,151 @@ import {
   publishLocationDetails,
   type ShopLocation,
   validateCoordinates,
+  validateLocationFormat,
 } from "../src/domain/location";
 
 describe("location details", () => {
+  it("accepts only fixed and mobile location formats", () => {
+    expect(() => validateLocationFormat("brick-and-mortar")).not.toThrow();
+    expect(() => validateLocationFormat("mobile")).not.toThrow();
+    expect(() => validateLocationFormat("cafe")).toThrow(RangeError);
+    expect(() => validateLocationFormat(undefined)).toThrow(RangeError);
+  });
+
+  it("publishes a reviewed format without changing the prior snapshot", () => {
+    const details = {
+      regionId: "region-1",
+      cityId: "city-1",
+      neighborhoodId: null,
+      type: "mobile coffee",
+      coordinates: null,
+      address: null,
+      links: null,
+      hoursInfoUrl: null,
+      regularHours: null,
+      roasters: null,
+      coffeeOptions: null,
+      nonCoffeeDrinks: null,
+      food: null,
+      sources: null,
+    } as const;
+    const location: ShopLocation = {
+      id: "location-1",
+      shopId: "shop-1",
+      draft: { ...details, format: "mobile" },
+      published: { ...details, format: "brick-and-mortar" },
+    };
+
+    expect(publishLocationDetails(location).published?.format).toBe("mobile");
+    expect(location.published?.format).toBe("brick-and-mortar");
+  });
+
+  it("rejects an invalid stored format without changing the snapshot", () => {
+    const location: ShopLocation = JSON.parse(`{
+      "id": "location-1",
+      "shopId": "shop-1",
+      "draft": {
+        "regionId": "region-1", "cityId": "city-1", "neighborhoodId": null,
+        "type": "cafe", "format": "cafe", "coordinates": null, "address": null,
+        "links": null, "hoursInfoUrl": null, "regularHours": null,
+        "roasters": null, "coffeeOptions": null, "nonCoffeeDrinks": null,
+        "food": null, "sources": null
+      },
+      "published": null
+    }`);
+
+    expect(() => publishLocationDetails(location)).toThrow(RangeError);
+    expect(location.published).toBeNull();
+  });
+
+  it("requires coordinates for a visible verified mobile spot", () => {
+    const location: ShopLocation = JSON.parse(`{
+      "id": "location-1", "shopId": "shop-1",
+      "draft": {
+        "regionId": "region-1", "cityId": "city-1", "neighborhoodId": null,
+        "type": "mobile coffee", "format": "mobile", "coordinates": null,
+        "mobileSpot": {"visible": true, "source": "Shop website", "verifiedOn": "2026-01-01"},
+        "address": null, "links": null, "hoursInfoUrl": null,
+        "regularHours": null, "roasters": null, "coffeeOptions": null,
+        "nonCoffeeDrinks": null, "food": null, "sources": null
+      },
+      "published": null
+    }`);
+
+    expect(() => publishLocationDetails(location)).toThrow(RangeError);
+    expect(location.published).toBeNull();
+  });
+
+  it("rejects a visible mobile spot when its verified coordinates are stale", () => {
+    const location: ShopLocation = JSON.parse(`{
+      "id": "location-1", "shopId": "shop-1",
+      "draft": {
+        "regionId": "region-1", "cityId": "city-1", "neighborhoodId": null,
+        "type": "mobile coffee", "format": "mobile",
+        "coordinates": {"latitude": 35.2, "longitude": -80.8},
+        "mobileSpot": {
+          "visible": true, "source": "Shop website", "verifiedOn": "2026-01-01",
+          "verifiedCoordinates": {"latitude": 35.3, "longitude": -80.8}
+        },
+        "address": null, "links": null, "hoursInfoUrl": null,
+        "regularHours": null, "roasters": null, "coffeeOptions": null,
+        "nonCoffeeDrinks": null, "food": null, "sources": null
+      },
+      "published": null
+    }`);
+
+    expect(() => publishLocationDetails(location)).toThrow(RangeError);
+  });
+
+  it("publishes verified mobile spot evidence without sharing mutable objects", () => {
+    const location: ShopLocation = JSON.parse(`{
+      "id": "location-1", "shopId": "shop-1",
+      "draft": {
+        "regionId": "region-1", "cityId": "city-1", "neighborhoodId": null,
+        "type": "mobile coffee", "format": "mobile",
+        "coordinates": {"latitude": 35.2, "longitude": -80.8},
+        "mobileSpot": {
+          "visible": true, "source": "Shop website", "verifiedOn": "2026-01-01",
+          "verifiedCoordinates": {"latitude": 35.2, "longitude": -80.8}
+        },
+        "address": null, "links": null, "hoursInfoUrl": null,
+        "regularHours": null, "roasters": null, "coffeeOptions": null,
+        "nonCoffeeDrinks": null, "food": null, "sources": null
+      },
+      "published": null
+    }`);
+
+    const result = publishLocationDetails(location);
+    expect(result.published?.mobileSpot).toEqual(location.draft.mobileSpot);
+    expect(result.published?.mobileSpot).not.toBe(location.draft.mobileSpot);
+    expect(result.published?.mobileSpot?.verifiedCoordinates).not.toBe(
+      location.draft.mobileSpot?.verifiedCoordinates,
+    );
+  });
+
+  it("allows a hidden mobile marker to retain its verification and coordinates", () => {
+    const location: ShopLocation = JSON.parse(`{
+      "id": "location-1", "shopId": "shop-1",
+      "draft": {
+        "regionId": "region-1", "cityId": "city-1", "neighborhoodId": null,
+        "type": "mobile coffee", "format": "mobile",
+        "coordinates": {"latitude": 35.2, "longitude": -80.8},
+        "mobileSpot": {
+          "visible": false, "source": "Shop website", "verifiedOn": "2026-01-01",
+          "verifiedCoordinates": {"latitude": 35.2, "longitude": -80.8}
+        },
+        "address": null, "links": null, "hoursInfoUrl": null,
+        "regularHours": null, "roasters": null, "coffeeOptions": null,
+        "nonCoffeeDrinks": null, "food": null, "sources": null
+      },
+      "published": null
+    }`);
+
+    const result = publishLocationDetails(location);
+    expect(result.published?.mobileSpot?.visible).toBe(false);
+    expect(result.published?.coordinates).toEqual(location.draft.coordinates);
+  });
+
   it("publishes a separate snapshot without changing the existing location", () => {
     const coordinates = { latitude: 35.2, longitude: -80.8 };
     const roasters = ["Roaster"];

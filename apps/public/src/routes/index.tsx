@@ -7,9 +7,10 @@ import {
   filterDiscoveryShops,
   formatLocation,
   getNeighborhoods,
-  getTypes,
+  type LocationFormat,
   type MapBounds,
   mapLocations,
+  type ShopType,
 } from "../discovery";
 import { fallbackImage, showFallbackImage } from "../fallback-image";
 import { MapView } from "../map-view";
@@ -32,7 +33,10 @@ export function Home() {
 export function Directory({ data }: { data: PublicHomeData }) {
   const [search, setSearch] = useState("");
   const [neighborhoodId, setNeighborhoodId] = useState("");
-  const [type, setType] = useState("");
+  const [shopTypes, setShopTypes] = useState<readonly ShopType[]>([]);
+  const [locationFormats, setLocationFormats] = useState<
+    readonly LocationFormat[]
+  >([]);
   const [mapBounds, setMapBounds] = useState<MapBounds | null>(null);
   const [limitToMap, setLimitToMap] = useState(false);
   const [mobileView, setMobileView] = useState<"list" | "map">("list");
@@ -46,13 +50,14 @@ export function Directory({ data }: { data: PublicHomeData }) {
     const filters: DiscoveryFilters = {
       search,
       neighborhoodId,
-      type,
+      type: "",
       mapBounds: activeBounds,
+      shopTypes,
+      locationFormats,
     };
     return filterDiscoveryShops(shops, filters);
-  }, [shops, search, neighborhoodId, type, activeBounds]);
+  }, [shops, search, neighborhoodId, activeBounds, shopTypes, locationFormats]);
   const neighborhoods = useMemo(() => getNeighborhoods(shops), [shops]);
-  const types = useMemo(() => getTypes(shops), [shops]);
   const locations = useMemo(() => mapLocations(filteredShops), [filteredShops]);
 
   if (!data.ok) {
@@ -126,22 +131,53 @@ export function Directory({ data }: { data: PublicHomeData }) {
                 </select>
               </span>
             </label>
-            <label>
-              Type
-              <span className="select-control">
-                <select
-                  value={type}
-                  onChange={(event) => setType(event.target.value)}
-                >
-                  <option value="">All types</option>
-                  {types.map((locationType) => (
-                    <option key={locationType} value={locationType}>
-                      {locationType}
-                    </option>
-                  ))}
-                </select>
-              </span>
-            </label>
+          </div>
+          <div className="classification-filters">
+            <fieldset>
+              <legend>Shop type</legend>
+              {(
+                [
+                  ["roaster", "Roaster"],
+                  ["cafe", "Cafe"],
+                  ["bakery", "Bakery"],
+                ] as const
+              ).map(([value, label]) => (
+                <label key={value}>
+                  <input
+                    type="checkbox"
+                    checked={shopTypes.includes(value)}
+                    onChange={() =>
+                      setShopTypes((selected) =>
+                        toggleSelection(selected, value),
+                      )
+                    }
+                  />
+                  {label}
+                </label>
+              ))}
+            </fieldset>
+            <fieldset>
+              <legend>Location format</legend>
+              {(
+                [
+                  ["brick-and-mortar", "Brick-and-Mortar"],
+                  ["mobile", "Mobile"],
+                ] as const
+              ).map(([value, label]) => (
+                <label key={value}>
+                  <input
+                    type="checkbox"
+                    checked={locationFormats.includes(value)}
+                    onChange={() =>
+                      setLocationFormats((selected) =>
+                        toggleSelection(selected, value),
+                      )
+                    }
+                  />
+                  {label}
+                </label>
+              ))}
+            </fieldset>
           </div>
           <label>
             <input
@@ -234,6 +270,12 @@ function SuggestionPanel() {
   );
 }
 
+function toggleSelection<T>(selected: readonly T[], value: T): readonly T[] {
+  return selected.includes(value)
+    ? selected.filter((item) => item !== value)
+    : [...selected, value];
+}
+
 function ShopCard({
   shop,
   selected,
@@ -286,14 +328,40 @@ function ShopCard({
           ({shop.locations.length}{" "}
           {shop.locations.length === 1 ? "location" : "locations"})
         </p>
+        <p>Shop type: {shopTypeLabel(shop.details.type)}</p>
         {shop.locations.map((location) => (
           <p key={location.id}>
-            {[location.type, formatLocation(location)]
-              .filter(Boolean)
-              .join(" · ")}
+            <span>
+              Location format: {locationFormatLabel(location.details.format)}
+            </span>
+            {formatLocation(location) && ` · ${formatLocation(location)}`}
           </p>
         ))}
       </div>
     </li>
   );
+}
+
+function shopTypeLabel(value: unknown): string {
+  switch (value) {
+    case "roaster":
+      return "Roaster";
+    case "cafe":
+      return "Cafe";
+    case "bakery":
+      return "Bakery";
+    default:
+      return "Not classified";
+  }
+}
+
+function locationFormatLabel(value: unknown): string {
+  switch (value) {
+    case "brick-and-mortar":
+      return "Brick-and-Mortar";
+    case "mobile":
+      return "Mobile";
+    default:
+      return "Not classified";
+  }
 }

@@ -11,6 +11,7 @@ export interface PhotoValue extends UploadedPhoto {
 
 export interface ShopDraftValues {
   readonly name: string;
+  readonly type?: string;
   readonly website: string;
   readonly photos: readonly PhotoValue[];
   readonly logoPhotoId?: string;
@@ -41,7 +42,9 @@ export function ShopDraftForm({
   const prefix = useId();
   const photoSequence = useRef(0);
   const [errors, setErrors] = useState<
-    Partial<Record<FieldName | "photos" | "logoPhotoId" | "form", string>>
+    Partial<
+      Record<FieldName | "type" | "photos" | "logoPhotoId" | "form", string>
+    >
   >({});
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
@@ -284,6 +287,38 @@ export function ShopDraftForm({
       <fieldset disabled={submitting}>
         <p>* Required field</p>
         {field("name", "Shop name")}
+        <form.Field name="type">
+          {(api) => (
+            <div>
+              <label htmlFor={`${prefix}-type`}>Shop type</label>
+              <select
+                id={`${prefix}-type`}
+                name="type"
+                value={api.state.value ?? ""}
+                aria-invalid={errors.type === undefined ? undefined : true}
+                aria-describedby={
+                  errors.type === undefined ? undefined : `${prefix}-type-error`
+                }
+                onChange={(event) => {
+                  setSaved(false);
+                  api.handleChange(event.target.value || undefined);
+                }}
+              >
+                <option value="" disabled>
+                  Not classified
+                </option>
+                <option value="roaster">Roaster</option>
+                <option value="cafe">Cafe</option>
+                <option value="bakery">Bakery</option>
+              </select>
+              {errors.type !== undefined && (
+                <p id={`${prefix}-type-error`} role="alert">
+                  {errors.type}
+                </p>
+              )}
+            </div>
+          )}
+        </form.Field>
         {field("website", "Website", "url")}
         {uploadPhoto !== undefined && photos()}
       </fieldset>

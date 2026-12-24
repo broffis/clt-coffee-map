@@ -44,10 +44,32 @@ async function getDatabase(): Promise<PublicMongoDatabase> {
   return database;
 }
 
+async function withDatabase<T>(
+  read: (database: PublicMongoDatabase) => Promise<T>,
+): Promise<T> {
+  // TanStack Start sets this while prerendering pages during a build.
+  if (process.env.TSS_PRERENDERING !== "true") {
+    return read(await getDatabase());
+  }
+
+  const config = readConfig(process.env);
+  const client = new MongoClient(config.uri);
+  try {
+    await client.connect();
+    return await read(
+      client.db(config.databaseName) as unknown as PublicMongoDatabase,
+    );
+  } finally {
+    await client.close();
+  }
+}
+
 export const serverPublicShopReader: PublicShopReader = {
   async get(shopId) {
     try {
-      return await createPublicMongoReader(await getDatabase()).get(shopId);
+      return await withDatabase((db) =>
+        createPublicMongoReader(db).get(shopId),
+      );
     } catch (error) {
       if (error instanceof PublicReadError) {
         throw error;
@@ -57,7 +79,7 @@ export const serverPublicShopReader: PublicShopReader = {
   },
   async list() {
     try {
-      return await createPublicMongoReader(await getDatabase()).list();
+      return await withDatabase((db) => createPublicMongoReader(db).list());
     } catch (error) {
       if (error instanceof PublicReadError) {
         throw error;

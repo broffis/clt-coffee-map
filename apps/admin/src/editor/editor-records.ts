@@ -40,6 +40,7 @@ export async function handleEditorRecords(
       shops.map(async (shop) => ({
         id: shop.id,
         name: shop.draft.name,
+        ...(shop.draft.type === undefined ? {} : { type: shop.draft.type }),
         website: shop.draft.links?.website ?? "",
         photos: shop.draft.photos ?? [],
         ...(shop.draft.logoPhotoId === undefined
@@ -54,6 +55,10 @@ export async function handleEditorRecords(
             regionId: draft.regionId,
             neighborhoodId: draft.neighborhoodId,
             type: draft.type,
+            ...(draft.format === undefined ? {} : { format: draft.format }),
+            ...(draft.mobileSpot === undefined
+              ? {}
+              : { mobileSpot: draft.mobileSpot }),
             streetLine1: draft.address?.streetLine1 ?? "",
             streetLine2: draft.address?.streetLine2 ?? "",
             postalCode: draft.address?.postalCode ?? "",

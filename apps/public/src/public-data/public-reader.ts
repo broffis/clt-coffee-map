@@ -57,12 +57,19 @@ interface LocationDocument extends Document {
 }
 
 const PUBLISHED = { published: { $ne: null } };
-const SHOP_PUBLIC_FIELDS = ["name", "links", "photos", "logoPhotoId"] as const;
+const SHOP_PUBLIC_FIELDS = [
+  "name",
+  "type",
+  "links",
+  "photos",
+  "logoPhotoId",
+] as const;
 const LOCATION_PUBLIC_FIELDS = [
   "regionId",
   "cityId",
   "neighborhoodId",
   "type",
+  "format",
   "coordinates",
   "address",
   "links",
@@ -123,11 +130,58 @@ function toLocation(document: LocationDocument): PublicLocation | null {
   if (document.published === null) {
     return null;
   }
+  const details = allowlist(document.published, LOCATION_PUBLIC_FIELDS);
   return {
     id: document._id,
     shopId: document.shopId,
-    details: allowlist(document.published, LOCATION_PUBLIC_FIELDS),
+    details:
+      document.published.format === "mobile"
+        ? { ...details, mapVisible: verifiedMobileSpot(document.published) }
+        : details,
   };
+}
+
+function verifiedMobileSpot(details: Record<string, unknown>): boolean {
+  const spot = details.mobileSpot;
+  const coordinates = details.coordinates;
+  if (
+    typeof spot !== "object" ||
+    spot === null ||
+    !("visible" in spot) ||
+    spot.visible !== true ||
+    !("source" in spot) ||
+    typeof spot.source !== "string" ||
+    spot.source.trim() === "" ||
+    !("verifiedOn" in spot) ||
+    typeof spot.verifiedOn !== "string" ||
+    !/^\d{4}-\d{2}-\d{2}$/.test(spot.verifiedOn) ||
+    !("verifiedCoordinates" in spot) ||
+    typeof spot.verifiedCoordinates !== "object" ||
+    spot.verifiedCoordinates === null ||
+    typeof coordinates !== "object" ||
+    coordinates === null ||
+    !("latitude" in coordinates) ||
+    !("longitude" in coordinates) ||
+    !("latitude" in spot.verifiedCoordinates) ||
+    !("longitude" in spot.verifiedCoordinates)
+  )
+    return false;
+  const date = new Date(`${spot.verifiedOn}T00:00:00Z`);
+  return (
+    !Number.isNaN(date.valueOf()) &&
+    date.toISOString().slice(0, 10) === spot.verifiedOn &&
+    spot.verifiedOn <= new Date().toISOString().slice(0, 10) &&
+    typeof coordinates.latitude === "number" &&
+    Number.isFinite(coordinates.latitude) &&
+    coordinates.latitude >= -90 &&
+    coordinates.latitude <= 90 &&
+    typeof coordinates.longitude === "number" &&
+    Number.isFinite(coordinates.longitude) &&
+    coordinates.longitude >= -180 &&
+    coordinates.longitude <= 180 &&
+    coordinates.latitude === spot.verifiedCoordinates.latitude &&
+    coordinates.longitude === spot.verifiedCoordinates.longitude
+  );
 }
 
 export function createPublicMongoReader(

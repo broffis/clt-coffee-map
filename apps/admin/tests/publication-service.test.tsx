@@ -17,7 +17,7 @@ const verifier: SessionVerifier<Request> = {
 
 const shop: Shop = {
   id: "shop-1",
-  draft: { name: "Draft name", links: null, sources: null },
+  draft: { name: "Draft name", type: "cafe", links: null, sources: null },
   published: null,
 };
 
@@ -29,6 +29,7 @@ const location: ShopLocation = {
     cityId: "city-1",
     neighborhoodId: null,
     type: "cafe",
+    format: "brick-and-mortar",
     coordinates: { latitude: 35.2, longitude: -80.8 },
     address: null,
     links: null,
@@ -59,6 +60,132 @@ async function setup() {
 }
 
 describe("updatePublication", () => {
+  it("rejects unclassified first publication without writing or triggering delivery", async () => {
+    const { repositories, deps, photoDelivery } = await setup();
+    const legacy = {
+      ...shop,
+      draft: { name: "Draft name", links: null, sources: null },
+    };
+    await repositories.shops.save(legacy);
+    const trigger = { trigger: vi.fn() };
+    await expect(
+      updatePublication({ ...deps, publicRegeneration: trigger }, request, {
+        action: "publish-location",
+        shopId: shop.id,
+        locationId: location.id,
+      }),
+    ).resolves.toEqual({
+      ok: false,
+      errors: { form: "Choose a valid shop type." },
+    });
+    expect(await repositories.shops.get(shop.id)).toEqual(legacy);
+    expect(await repositories.locations.get(location.id)).toEqual(location);
+    expect(photoDelivery.copy).not.toHaveBeenCalled();
+    expect(trigger.trigger).not.toHaveBeenCalled();
+  });
+
+  it("rejects an unclassified location even when the shop is classified", async () => {
+    const { repositories, deps } = await setup();
+    const { format: _format, ...legacyDraft } = location.draft;
+    const legacy = { ...location, draft: legacyDraft };
+    await repositories.locations.save(legacy);
+    await expect(
+      updatePublication(deps, request, {
+        action: "publish-location",
+        shopId: shop.id,
+        locationId: location.id,
+      }),
+    ).resolves.toEqual({
+      ok: false,
+      errors: { form: "Choose a valid location format." },
+    });
+    expect(await repositories.shops.get(shop.id)).toEqual(shop);
+    expect(await repositories.locations.get(location.id)).toEqual(legacy);
+  });
+
+  it("requires the published shop classification when publishing another location", async () => {
+    const { repositories, deps } = await setup();
+    const legacy = {
+      ...shop,
+      draft: { ...shop.draft, type: "roaster" as const },
+      published: { name: "Draft name", links: null, sources: null },
+    };
+    const classified = {
+      ...location,
+      draft: { ...location.draft, format: "mobile" as const },
+    };
+    await repositories.shops.save(legacy);
+    await repositories.locations.save(classified);
+    await expect(
+      updatePublication(deps, request, {
+        action: "publish-location",
+        shopId: shop.id,
+        locationId: location.id,
+      }),
+    ).resolves.toEqual({
+      ok: false,
+      errors: {
+        form: "The published shop type is missing or invalid. Complete classification cutover or republish the classified shop draft; republishing applies all shop draft edits.",
+      },
+    });
+    expect(await repositories.shops.get(shop.id)).toEqual(legacy);
+    expect(await repositories.locations.get(location.id)).toEqual(classified);
+  });
+
+  it("rejects an unclassified shop draft when republishing", async () => {
+    const { repositories, deps } = await setup();
+    const published = {
+      ...shop,
+      draft: { name: "Draft name", links: null, sources: null },
+      published: shop.draft,
+    };
+    await repositories.shops.save(published);
+    await expect(
+      updatePublication(deps, request, {
+        action: "republish-shop",
+        shopId: shop.id,
+      }),
+    ).resolves.toEqual({
+      ok: false,
+      errors: { form: "Choose a valid shop type." },
+    });
+    expect(await repositories.shops.get(shop.id)).toEqual(published);
+  });
+
+  it("allows photo retries and unpublishing legacy snapshots", async () => {
+    const { repositories, deps } = await setup();
+    const legacyShop = {
+      ...shop,
+      published: { name: "Old shop", links: null, sources: null },
+    };
+    const { format: _format, ...legacyDraft } = location.draft;
+    const legacyLocation = {
+      ...location,
+      draft: legacyDraft,
+      published: legacyDraft,
+    };
+    await repositories.shops.save(legacyShop);
+    await repositories.locations.save(legacyLocation);
+    await expect(
+      updatePublication(deps, request, {
+        action: "retry-photo-delivery",
+        shopId: shop.id,
+      }),
+    ).resolves.toMatchObject({ ok: true });
+    await expect(
+      updatePublication(deps, request, {
+        action: "unpublish-location",
+        shopId: shop.id,
+        locationId: location.id,
+      }),
+    ).resolves.toMatchObject({ ok: true });
+    expect(await repositories.shops.get(shop.id)).toEqual(legacyShop);
+    expect(await repositories.locations.get(location.id)).toEqual({
+      ...legacyLocation,
+      published: null,
+    });
+  });
+
   it("copies photos only after the shop and location are published", async () => {
     const { repositories, deps, photoDelivery } = await setup();
     const photo = {
@@ -350,7 +477,7 @@ describe("updatePublication", () => {
     }
     await repositories.shops.save({
       ...publishedShop,
-      draft: { name: "Updated name", links: null, sources: null },
+      draft: { ...publishedShop.draft, name: "Updated name" },
     });
 
     await expect(

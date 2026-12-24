@@ -93,6 +93,22 @@ async function expandLocation(name = "Location 1 Main St") {
 }
 
 describe("EditorWorkspace", () => {
+  it("passes the current draft shop type into the editor", async () => {
+    setup({
+      load: async () => ({
+        ok: true,
+        records: {
+          ...records,
+          shops: [{ ...records.shops[0], type: "bakery" }],
+        },
+      }),
+    });
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Edit shop Bean There" }),
+    );
+    expect(screen.getByLabelText("Shop type")).toHaveValue("bakery");
+  });
+
   it("expands a location to show its hours, website, and actions", async () => {
     const location = records.shops[0].locations[0];
     setup({

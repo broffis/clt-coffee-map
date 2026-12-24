@@ -1,6 +1,13 @@
 import type { SessionVerifier } from "../authentication/session";
 import { requireRequestPermission } from "../authorization/request";
-import type { LocationDetails, LocationType } from "../domain/location";
+import {
+  type LocationDetails,
+  type LocationFormat,
+  type LocationType,
+  type MobileSpot,
+  validateLocationFormat,
+} from "../domain/location";
+import { validateVerifiedDate } from "../domain/validation";
 import type { AccessRepository } from "../persistence/access-repository";
 import type { Repositories } from "../persistence/repositories";
 import type { RegionDefaults } from "./region-defaults";
@@ -26,6 +33,8 @@ type ErrorField =
   | "form"
   | "shopId"
   | "type"
+  | "format"
+  | "mobileSpot"
   | "cityId"
   | "regularHours"
   | "hoursInfoUrl"
@@ -53,6 +62,47 @@ function orNull(value: string): string | null {
 function parseCoordinate(value: string, limit: number): number | null {
   const number = value === "" ? Number.NaN : Number(value);
   return Number.isFinite(number) && Math.abs(number) <= limit ? number : null;
+}
+
+function updateMobileSpot(
+  input: unknown,
+  current: MobileSpot | null | undefined,
+  format: LocationFormat | undefined,
+  coordinates: LocationDetails["coordinates"],
+): MobileSpot {
+  if (typeof input !== "object" || input === null || !("action" in input)) {
+    throw new RangeError("Choose a valid mobile spot action.");
+  }
+  if (input.action === "hide") {
+    if (current === undefined || current === null) {
+      throw new RangeError("There is no verified spot to hide.");
+    }
+    return { ...current, visible: false };
+  }
+  if (
+    input.action !== "verify" ||
+    !("source" in input) ||
+    typeof input.source !== "string" ||
+    input.source.trim() === "" ||
+    !("verifiedOn" in input) ||
+    typeof input.verifiedOn !== "string"
+  ) {
+    throw new RangeError(
+      "Provide a source and verification date for the spot.",
+    );
+  }
+  if (format !== "mobile" || coordinates === null) {
+    throw new RangeError(
+      "Choose mobile format and enter both coordinates before verifying a spot.",
+    );
+  }
+  validateVerifiedDate(input.verifiedOn, "Mobile spot verification date");
+  return {
+    visible: true,
+    source: input.source.trim(),
+    verifiedOn: input.verifiedOn,
+    verifiedCoordinates: { ...coordinates },
+  };
 }
 
 export async function saveLocationDraft(
@@ -84,6 +134,16 @@ export async function saveLocationDraft(
   const website = text(fields.website);
   const hoursInfoUrl = text(fields.hoursInfoUrl);
   const errors: LocationDraftErrors = {};
+  let format: LocationFormat | undefined;
+  if (fields.format !== undefined) {
+    try {
+      validateLocationFormat(fields.format);
+      format = fields.format;
+    } catch (error) {
+      if (!(error instanceof RangeError)) throw error;
+      errors.format = error.message;
+    }
+  }
   let regularHours: LocationDetails["regularHours"] = null;
   if (fields.regularHours !== undefined) {
     try {
@@ -163,6 +223,20 @@ export async function saveLocationDraft(
     food: null,
     sources: null,
   };
+  let mobileSpot = base.mobileSpot;
+  if (fields.mobileSpotAction !== undefined) {
+    try {
+      mobileSpot = updateMobileSpot(
+        fields.mobileSpotAction,
+        base.mobileSpot,
+        format ?? base.format,
+        coordinates,
+      );
+    } catch (error) {
+      if (!(error instanceof RangeError)) throw error;
+      return { ok: false, errors: { mobileSpot: error.message } };
+    }
+  }
   const geographyChanged =
     hasGeography && (regionId !== base.regionId || cityId !== base.cityId);
   if (
@@ -226,6 +300,8 @@ export async function saveLocationDraft(
           ? base.hoursInfoUrl
           : orNull(hoursInfoUrl),
       type: type as LocationType,
+      ...(format === undefined ? {} : { format }),
+      ...(mobileSpot === undefined ? {} : { mobileSpot }),
       coordinates,
       address:
         streetLine1 === null && streetLine2 === null && postalCode === null

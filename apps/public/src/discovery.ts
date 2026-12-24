@@ -16,6 +16,9 @@ export const locationTypes = [
   "coffee roaster",
 ] as const;
 
+export type ShopType = "roaster" | "cafe" | "bakery";
+export type LocationFormat = "brick-and-mortar" | "mobile";
+
 export interface DiscoveryLocation {
   readonly id: string;
   readonly shopId: string;
@@ -45,6 +48,8 @@ export interface DiscoveryFilters {
   readonly neighborhoodId: string;
   readonly type: string;
   readonly mapBounds: MapBounds | null;
+  readonly shopTypes?: readonly ShopType[];
+  readonly locationFormats?: readonly LocationFormat[];
 }
 
 export interface MapBounds {
@@ -91,7 +96,12 @@ export function filterDiscoveryShops(
       shop.locations.some((location) =>
         locationNeighborhood(location)?.toLocaleLowerCase().includes(search),
       );
-    if (!matchesSearch) {
+    if (
+      !matchesSearch ||
+      (filters.shopTypes !== undefined &&
+        filters.shopTypes.length > 0 &&
+        !filters.shopTypes.some((type) => type === shop.details.type))
+    ) {
       return [];
     }
     const locations = shop.locations.filter((location) =>
@@ -116,18 +126,6 @@ export function getNeighborhoods(
   ].sort((left, right) => left.localeCompare(right));
 }
 
-export function getTypes(shops: readonly DiscoveryShop[]): readonly string[] {
-  return [
-    ...unique(
-      shops.flatMap((shop) =>
-        shop.locations.flatMap((location) =>
-          location.type === null ? [] : [location.type],
-        ),
-      ),
-    ),
-  ].sort((left, right) => left.localeCompare(right));
-}
-
 export function mapLocations(
   shops: readonly DiscoveryShop[],
 ): readonly MapLocation[] {
@@ -138,7 +136,7 @@ export function mapLocations(
           location,
         ): location is DiscoveryLocation & {
           readonly coordinates: readonly [number, number];
-        } => location.coordinates !== null,
+        } => location.coordinates !== null && isMapVisible(location),
       )
       .map((location) => ({ ...location, photo: shop.thumbnail })),
   );
@@ -174,9 +172,21 @@ function matchesLocation(
     (filters.neighborhoodId === "" ||
       location.neighborhoodId === filters.neighborhoodId) &&
     (filters.type === "" || location.type === filters.type) &&
+    (filters.locationFormats === undefined ||
+      filters.locationFormats.length === 0 ||
+      filters.locationFormats.some(
+        (format) => format === location.details.format,
+      )) &&
     (filters.mapBounds === null ||
       (location.coordinates !== null &&
+        isMapVisible(location) &&
         isInBounds(location.coordinates, filters.mapBounds)))
+  );
+}
+
+function isMapVisible(location: DiscoveryLocation): boolean {
+  return (
+    location.details.format !== "mobile" || location.details.mapVisible === true
   );
 }
 

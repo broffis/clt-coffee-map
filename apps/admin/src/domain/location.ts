@@ -1,3 +1,4 @@
+import { INVALID_LOCATION_FORMAT } from "./classification-messages";
 import {
   copyRegularHours,
   type RegularHours,
@@ -14,6 +15,7 @@ import {
   validateHttpsUrl,
   validateOptionalText,
   validateUniqueNonBlankValues,
+  validateVerifiedDate,
 } from "./validation";
 
 export type LocationType =
@@ -21,6 +23,26 @@ export type LocationType =
   | "bakery"
   | "mobile coffee"
   | "coffee roaster";
+
+export type LocationFormat = "brick-and-mortar" | "mobile";
+
+export interface MobileSpot {
+  readonly visible: boolean;
+  readonly source: string;
+  readonly verifiedOn: string;
+  readonly verifiedCoordinates: {
+    readonly latitude: number;
+    readonly longitude: number;
+  };
+}
+
+export function validateLocationFormat(
+  value: unknown,
+): asserts value is LocationFormat {
+  if (value !== "brick-and-mortar" && value !== "mobile") {
+    throw new RangeError(INVALID_LOCATION_FORMAT);
+  }
+}
 
 export type CoffeeOption =
   | "espresso"
@@ -55,6 +77,8 @@ export interface LocationDetails {
   readonly cityId: string;
   readonly neighborhoodId: string | null;
   readonly type: LocationType;
+  readonly format?: LocationFormat;
+  readonly mobileSpot?: MobileSpot | null;
   readonly coordinates: {
     readonly latitude: number;
     readonly longitude: number;
@@ -91,6 +115,10 @@ export function publishLocationDetails(location: ShopLocation): ShopLocation {
     validateIdentifier(draft.neighborhoodId, "Neighborhood ID");
   }
   validateCoordinates(draft.coordinates);
+  if (draft.format !== undefined) {
+    validateLocationFormat(draft.format);
+  }
+  validateMobileSpot(draft);
   validateAddress(draft.address);
   validateContactLinks(draft.links);
   if (draft.hoursInfoUrl !== null) {
@@ -118,6 +146,19 @@ export function publishLocationDetails(location: ShopLocation): ShopLocation {
     published: {
       ...draft,
       coordinates: draft.coordinates === null ? null : { ...draft.coordinates },
+      ...(draft.mobileSpot === undefined
+        ? {}
+        : {
+            mobileSpot:
+              draft.mobileSpot === null
+                ? null
+                : {
+                    ...draft.mobileSpot,
+                    verifiedCoordinates: {
+                      ...draft.mobileSpot.verifiedCoordinates,
+                    },
+                  },
+          }),
       address: draft.address === null ? null : { ...draft.address },
       links: copyContactLinks(draft.links),
       regularHours: copyRegularHours(draft.regularHours),
@@ -128,6 +169,33 @@ export function publishLocationDetails(location: ShopLocation): ShopLocation {
       sources: copySources(draft.sources),
     },
   };
+}
+
+function validateMobileSpot(draft: LocationDetails): void {
+  const spot = draft.mobileSpot;
+  if (spot === undefined || spot === null) return;
+  if (
+    typeof spot !== "object" ||
+    typeof spot.visible !== "boolean" ||
+    typeof spot.source !== "string" ||
+    spot.source.trim() === "" ||
+    typeof spot.verifiedOn !== "string" ||
+    typeof spot.verifiedCoordinates !== "object" ||
+    spot.verifiedCoordinates === null
+  ) {
+    throw new RangeError("Mobile spot verification is invalid.");
+  }
+  validateVerifiedDate(spot.verifiedOn, "Mobile spot verification date");
+  validateCoordinates(spot.verifiedCoordinates);
+  if (
+    spot.visible &&
+    (draft.format !== "mobile" ||
+      draft.coordinates === null ||
+      draft.coordinates.latitude !== spot.verifiedCoordinates.latitude ||
+      draft.coordinates.longitude !== spot.verifiedCoordinates.longitude)
+  ) {
+    throw new RangeError("Verify the current mobile spot before mapping it.");
+  }
 }
 
 function validateAddress(address: LocationDetails["address"]): void {

@@ -1,7 +1,15 @@
 import type { SessionVerifier } from "../authentication/session";
 import { requireRequestPermission } from "../authorization/request";
-import { publishLocationDetails, type ShopLocation } from "../domain/location";
-import { publishShopDetails, type Shop } from "../domain/shop";
+import {
+  publishLocationDetails,
+  type ShopLocation,
+  validateLocationFormat,
+} from "../domain/location";
+import {
+  publishShopDetails,
+  type Shop,
+  validateShopType,
+} from "../domain/shop";
 import { editorHeaders, respondToEditorError } from "../editor/editor-response";
 import type { AccessRepository } from "../persistence/access-repository";
 import type { PhotoDelivery } from "../photos/delivery";
@@ -38,6 +46,7 @@ export function planBulkPublication(
     { shops: [], locations: [], issues: [] };
   for (const shop of shops) {
     try {
+      validateShopType(shop.draft.type);
       result.shops.push(publishShopDetails(shop));
     } catch (error) {
       if (!(error instanceof RangeError)) throw error;
@@ -51,6 +60,7 @@ export function planBulkPublication(
       continue;
     }
     try {
+      validateLocationFormat(location.draft.format);
       result.locations.push(publishLocationDetails(location));
     } catch (error) {
       if (!(error instanceof RangeError)) throw error;

@@ -103,6 +103,64 @@ describe("saveShopDraft", () => {
     });
   });
 
+  it("preserves a reviewed shop type when editing unrelated draft details", async () => {
+    const { repositories, deps } = await setup();
+    const draft = {
+      name: "Original",
+      links: null,
+      sources: null,
+      type: "roaster",
+    } as const;
+    await repositories.shops.save({ id: "shop-1", draft, published: null });
+
+    await saveShopDraft(deps, request, { id: "shop-1", name: "Updated" });
+
+    expect((await repositories.shops.get("shop-1"))?.draft).toEqual({
+      ...draft,
+      name: "Updated",
+    });
+  });
+
+  it("saves a valid shop type to the draft without changing the published type", async () => {
+    const { repositories, deps } = await setup();
+    const published = {
+      name: "Bean",
+      type: "cafe",
+      links: null,
+      sources: null,
+    } as const;
+    await repositories.shops.save({
+      id: "shop-1",
+      draft: published,
+      published,
+    });
+
+    await expect(
+      saveShopDraft(deps, request, {
+        id: "shop-1",
+        name: "Bean",
+        type: "roaster",
+      }),
+    ).resolves.toEqual({ ok: true, id: "shop-1" });
+    expect(await repositories.shops.get("shop-1")).toEqual({
+      id: "shop-1",
+      draft: { ...published, type: "roaster" },
+      published,
+    });
+  });
+
+  it("rejects an invalid explicit shop type without writing", async () => {
+    const { repositories, deps } = await setup();
+
+    await expect(
+      saveShopDraft(deps, request, { name: "Bean", type: "mobile" }),
+    ).resolves.toEqual({
+      ok: false,
+      errors: { type: "Choose a valid shop type." },
+    });
+    expect(await repositories.shops.list()).toEqual([]);
+  });
+
   it("rejects editing an unknown shop without creating it", async () => {
     const { repositories, deps } = await setup();
 

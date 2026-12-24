@@ -1,3 +1,4 @@
+import { INVALID_SHOP_TYPE } from "./classification-messages";
 import { validateIdentifier } from "./identifiers";
 import {
   type ContactLinks,
@@ -7,8 +8,17 @@ import {
 import { copyShopPhotos, type ShopPhoto, validateShopPhotos } from "./photo";
 import { copySources, type SourceReference, validateSources } from "./sources";
 
+export type ShopType = "roaster" | "cafe" | "bakery";
+
+export function validateShopType(value: unknown): asserts value is ShopType {
+  if (value !== "roaster" && value !== "cafe" && value !== "bakery") {
+    throw new RangeError(INVALID_SHOP_TYPE);
+  }
+}
+
 export interface ShopDetails {
   readonly name: string;
+  readonly type?: ShopType;
   readonly links: ContactLinks | null;
   readonly sources: readonly SourceReference<"name" | "links">[] | null;
   // Absent means no photos; kept optional so existing records stay valid.
@@ -26,6 +36,9 @@ export function publishShopDetails(shop: Shop): Shop {
   validateIdentifier(shop.id, "Shop ID");
   if (shop.draft.name.trim().length === 0) {
     throw new RangeError("Shop name must not be blank.");
+  }
+  if (shop.draft.type !== undefined) {
+    validateShopType(shop.draft.type);
   }
   validateContactLinks(shop.draft.links);
   validateSources(shop.draft.sources, ["name", "links"]);
