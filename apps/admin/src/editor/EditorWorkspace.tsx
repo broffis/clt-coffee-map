@@ -1,3 +1,4 @@
+import { Button } from "@clt-coffee/ui";
 import { useCallback, useEffect, useId, useState } from "react";
 import { Modal } from "../components/Modal";
 import type { RegularHours } from "../domain/hours";
@@ -763,7 +764,7 @@ export function EditorWorkspace({
               ))}
             </select>
           </label>
-          <button
+          <Button
             type="button"
             onClick={() => {
               setShopStatus("");
@@ -773,7 +774,7 @@ export function EditorWorkspace({
             }}
           >
             Clear filters
-          </button>
+          </Button>
         </fieldset>
       )}
       {locationMessageHidden && <p role="status">{publicationState.message}</p>}

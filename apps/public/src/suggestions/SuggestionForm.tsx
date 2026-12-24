@@ -3,6 +3,7 @@ import {
   type SuggestionInput,
   validateSuggestion,
 } from "@clt-coffee/suggestions";
+import { Button } from "@clt-coffee/ui";
 import { type FormEvent, useEffect, useRef, useState } from "react";
 
 export type SuggestionSubmission = SuggestionInput & {
@@ -159,9 +160,9 @@ export function SuggestionForm({
               autoComplete="off"
             />
           </div>
-          <button type="submit">
+          <Button type="submit">
             {busy ? "Sending..." : "Send suggestion"}
-          </button>
+          </Button>
         </fieldset>
       </form>
       <p role="status">{message}</p>

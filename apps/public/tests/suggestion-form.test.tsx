@@ -65,6 +65,9 @@ describe("visitor suggestion form", () => {
   it("submits a suggestion and reports success only after confirmation", async () => {
     const submit = vi.fn(async () => ({ ok: true as const }));
     render(<SuggestionForm submit={submit} />);
+    expect(screen.getByRole("button", { name: "Send suggestion" })).toHaveClass(
+      "ui-button",
+    );
     fireEvent.change(screen.getByLabelText(/shop name/i), {
       target: { value: "Cafe One" },
     });
