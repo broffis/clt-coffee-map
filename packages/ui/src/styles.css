@@ -1,0 +1,25 @@
+.ui-button {
+  min-height: 2.5rem;
+  padding: 0.65rem 0.75rem;
+  border: 1px solid #b9b3a8;
+  border-radius: 0.5rem;
+  background: #fff;
+  color: #242522;
+  font: inherit;
+  cursor: pointer;
+}
+
+.ui-button:hover:not(:disabled) {
+  border-color: #305d49;
+  background: #f1f5f2;
+}
+
+.ui-button:focus-visible {
+  outline: 3px solid #164cbb;
+  outline-offset: 3px;
+}
+
+.ui-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.58;
+}

@@ -12,4 +12,17 @@ describe("shared Button", () => {
     fireEvent.click(button);
     expect(onClick).toHaveBeenCalledOnce();
   });
+
+  it("keeps the shared style when a caller adds a class", () => {
+    render(
+      <Button className="layout-action" type="submit" disabled>
+        Save
+      </Button>,
+    );
+
+    const button = screen.getByRole("button", { name: "Save" });
+    expect(button).toHaveClass("ui-button", "layout-action");
+    expect(button).toHaveAttribute("type", "submit");
+    expect(button).toBeDisabled();
+  });
 });
