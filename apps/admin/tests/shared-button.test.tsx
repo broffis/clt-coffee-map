@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from "@testing-library/react";
+import { createRef } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { Button } from "../../../packages/ui/src";
 
@@ -24,5 +25,20 @@ describe("shared Button", () => {
     expect(button).toHaveClass("ui-button", "layout-action");
     expect(button).toHaveAttribute("type", "submit");
     expect(button).toBeDisabled();
+  });
+
+  it("forwards the button ref and keyboard events", () => {
+    const ref = createRef<HTMLButtonElement>();
+    const onKeyDown = vi.fn();
+    render(
+      <Button ref={ref} onKeyDown={onKeyDown}>
+        Review
+      </Button>,
+    );
+
+    const button = screen.getByRole("button", { name: "Review" });
+    expect(ref.current).toBe(button);
+    fireEvent.keyDown(button, { key: "Enter" });
+    expect(onKeyDown).toHaveBeenCalledOnce();
   });
 });
