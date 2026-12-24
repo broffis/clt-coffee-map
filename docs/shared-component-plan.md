@@ -195,8 +195,12 @@ behavior app-owned.
 
 Use the repository's incremental TDD process for each behavior change:
 observe a focused test fail, implement the smallest change, and rerun it before
-refactoring. Keep app integration tests as well as tests for the shared
-components. Root Vitest currently discovers tests only under `apps/*/tests`;
+refactoring. Treat migration of existing controls as a behavior-preserving
+refactor: existing workflow tests should continue passing unchanged. Investigate
+failures rather than changing expectations to match a migration; discuss any
+intentional behavioral change separately. Add focused tests for new shared
+component behavior without coupling existing workflow tests to CSS classes.
+Root Vitest currently discovers tests only under `apps/*/tests`;
 extend discovery if package-local tests are added. Its coverage configuration
 already includes `packages/*/src`, including unimported source.
 

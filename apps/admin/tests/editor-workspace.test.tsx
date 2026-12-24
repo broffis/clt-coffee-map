@@ -506,9 +506,7 @@ describe("EditorWorkspace", () => {
     expect(
       screen.getByText("No shops match the selected filters."),
     ).toBeVisible();
-    const clearFilters = screen.getByRole("button", { name: "Clear filters" });
-    expect(clearFilters).toHaveClass("ui-button");
-    fireEvent.click(clearFilters);
+    fireEvent.click(screen.getByRole("button", { name: "Clear filters" }));
     expect(screen.getByText("Empty Shop")).toBeVisible();
     expect(screen.getByText(/1 Main St/)).toBeVisible();
   });
