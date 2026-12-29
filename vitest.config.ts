@@ -3,7 +3,7 @@ import { defineConfig } from "vitest/config";
 export default defineConfig({
   test: {
     environment: "jsdom",
-    include: ["apps/*/tests/**/*.test.tsx"],
+    include: ["apps/*/tests/**/*.test.tsx", "packages/*/tests/**/*.test.tsx"],
     setupFiles: ["./tests/setup.ts"],
     env: {
       NODE_ENV: "test",

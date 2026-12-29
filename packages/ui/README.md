@@ -12,6 +12,20 @@ application workflows in this package.
 handlers and refs. The shared stylesheet owns its visual states; app layouts
 may position it without replacing its component styles.
 
+## Link
+
+`Link` renders a native anchor and accepts native anchor props, event handlers
+and refs. Set `href`, and choose `target` and `rel` explicitly when needed; it
+does not change navigation behavior or open links in a new tab automatically.
+For app-owned router links, apply the exported `linkClassName` to the router's
+link component to retain typed routes and router behavior without nesting
+anchors. The stylesheet supports `--ui-link-color` and
+`--ui-link-hover-color` for palette differences.
+
+Component tests live in `packages/ui/tests` and run with the root test suite.
+Application tests cover integration and workflows rather than duplicating
+shared component behavior.
+
 ## Storybook
 
 From the repository root, run `pnpm storybook` or `pnpm storybook:build`.

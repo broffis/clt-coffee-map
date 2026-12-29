@@ -29,8 +29,10 @@ lockfile. Commit generated `routeTree.gen.ts` updates from Start dev/build,
 but do not edit them manually. Vitest covers all application source including
 unimported files, excluding only generated trees/declarations, with a combined
 90% branch threshold. Test files live outside `src`; tests use memory routers
-and isolated jsdom setup, with no service credentials. Keep app TypeScript
-projects separate because each registers its own router types.
+and isolated jsdom setup, with no service credentials. Keep shared component
+tests in `packages/ui/tests`, not duplicated in application tests; application
+tests cover integration and workflows. Keep app TypeScript projects separate
+because each registers its own router types.
 
 Only the public homepage is prerendered, into `apps/public/dist/client`.
 The admin shell exposes no private operations and is not an implemented

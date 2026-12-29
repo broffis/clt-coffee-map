@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { createRef } from "react";
 import { describe, expect, it, vi } from "vitest";
-import { Button } from "../../../packages/ui/src";
+import { Button } from "../src";
 
 describe("shared Button", () => {
   it("defaults to a non-submitting button and forwards click handlers", () => {
