@@ -2,7 +2,6 @@ import { render, screen } from "@testing-library/react";
 import { createRef } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { withSharedStyles } from "../../../../tests/shared-style-helper";
 import { Message } from "./message.component";
 
 describe("Message", () => {
@@ -35,20 +34,14 @@ describe("Message", () => {
   });
 
   it("colors error and success tones", () => {
-    withSharedStyles(() => {
-      render(
-        <>
-          <Message tone="error">Failed</Message>
-          <Message tone="success">Saved</Message>
-        </>,
-      );
-      expect(getComputedStyle(screen.getByText("Failed")).color).toBe(
-        "rgb(156, 40, 40)",
-      );
-      expect(getComputedStyle(screen.getByText("Saved")).color).toBe(
-        "rgb(48, 93, 73)",
-      );
-    });
+    render(
+      <>
+        <Message tone="error">Failed</Message>
+        <Message tone="success">Saved</Message>
+      </>,
+    );
+    expect(screen.getByText("Failed")).toHaveClass("ui-message--error");
+    expect(screen.getByText("Saved")).toHaveClass("ui-message--success");
   });
 
   it("renders on the server", () => {

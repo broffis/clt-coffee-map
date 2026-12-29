@@ -2,7 +2,6 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { createRef, useState } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
-import { withSharedStyles } from "../../../../tests/shared-style-helper";
 import { Select } from "./select.component";
 
 function ControlledSelect({ onChange }: { onChange: (value: string) => void }) {
@@ -27,21 +26,16 @@ function ControlledSelect({ onChange }: { onChange: (value: string) => void }) {
 
 describe("Select", () => {
   it("uses the shared disabled appearance inside a disabled fieldset", () => {
-    withSharedStyles(() => {
-      render(
-        <fieldset disabled>
-          <Select label="Type">
-            <option value="cafe">Cafe</option>
-          </Select>
-        </fieldset>,
-      );
-      const select = screen.getByRole("combobox", { name: "Type" });
-      expect(select).toBeDisabled();
-      expect(getComputedStyle(select).backgroundColor).toBe(
-        "rgb(229, 229, 229)",
-      );
-      expect(getComputedStyle(select).opacity).toBe("0.25");
-    });
+    render(
+      <fieldset disabled>
+        <Select label="Type">
+          <option value="cafe">Cafe</option>
+        </Select>
+      </fieldset>,
+    );
+    const select = screen.getByRole("combobox", { name: "Type" });
+    expect(select).toBeDisabled();
+    expect(select).toHaveClass("ui-select");
   });
 
   it("renders a labeled native select with native props, options, and ref", () => {

@@ -1,3 +1,4 @@
+import tailwindcss from "@tailwindcss/vite";
 import { tanstackStart } from "@tanstack/react-start/plugin/vite";
 import viteReact from "@vitejs/plugin-react";
 import { defineConfig, loadEnv } from "vite";
@@ -32,6 +33,6 @@ export default defineConfig(({ mode }) => {
   }
   return {
     publicDir: false,
-    plugins: [tanstackStart(), viteReact()],
+    plugins: [tailwindcss(), tanstackStart(), viteReact()],
   };
 });

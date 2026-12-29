@@ -65,7 +65,8 @@ dependencies have caused this locally.
   authorization, shop editing, and a private suggestion inbox.
 - `packages/suggestions`: shared submission validation and private inbox types.
 - `packages/ui`: shared presentation components and their stylesheet; see its
-  [usage guide](packages/ui/README.md).
+  [usage guide](packages/ui/README.md). Both apps style with Tailwind CSS; see
+  [ADR 0014](docs/decisions/0014-tailwind-css.md).
 - `static`: existing public assets, served by the public app; the original logo
   remains at `static/images/logos/CLTCOFFEE.png`.
 - `tests/setup.ts`: isolated DOM test setup, including cleanup and a jsdom

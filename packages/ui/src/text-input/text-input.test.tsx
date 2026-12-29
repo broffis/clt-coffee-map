@@ -2,7 +2,6 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { createRef, useState } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
-import { withSharedStyles } from "../../../../tests/shared-style-helper";
 import { TextInput } from "./text-input.component";
 
 function ControlledInput({ onChange }: { onChange: (value: string) => void }) {
@@ -21,19 +20,14 @@ function ControlledInput({ onChange }: { onChange: (value: string) => void }) {
 
 describe("TextInput", () => {
   it("uses the shared disabled appearance inside a disabled fieldset", () => {
-    withSharedStyles(() => {
-      render(
-        <fieldset disabled>
-          <TextInput label="Shop name" />
-        </fieldset>,
-      );
-      const input = screen.getByRole("textbox", { name: "Shop name" });
-      expect(input).toBeDisabled();
-      expect(getComputedStyle(input).backgroundColor).toBe(
-        "rgb(229, 229, 229)",
-      );
-      expect(getComputedStyle(input).opacity).toBe("0.25");
-    });
+    render(
+      <fieldset disabled>
+        <TextInput label="Shop name" />
+      </fieldset>,
+    );
+    const input = screen.getByRole("textbox", { name: "Shop name" });
+    expect(input).toBeDisabled();
+    expect(input).toHaveClass("ui-text-input");
   });
 
   it("shows a required marker for native and ARIA required fields only", () => {

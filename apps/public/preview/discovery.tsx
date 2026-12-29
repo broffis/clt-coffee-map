@@ -6,8 +6,7 @@ import {
 } from "@tanstack/react-router";
 import { createRoot } from "react-dom/client";
 import { Directory } from "../src/routes/index";
-import "../src/styles.css";
-import "@clt-coffee/ui/styles.css";
+import "../src/entry.css";
 import "./preview.css";
 
 const routeTree = createRootRoute({

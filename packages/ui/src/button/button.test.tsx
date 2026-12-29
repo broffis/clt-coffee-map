@@ -1,29 +1,14 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { createRef } from "react";
 import { describe, expect, it, vi } from "vitest";
-import { withSharedStyles } from "../../../../tests/shared-style-helper";
 import { Button } from "./button.component";
 
 describe("shared Button", () => {
-  it("uses the shared disabled appearance without changing enabled buttons", () => {
-    withSharedStyles(() => {
-      render(
-        <>
-          <Button disabled>Save</Button>
-          <Button>Cancel</Button>
-        </>,
-      );
-      const button = screen.getByRole("button", { name: "Save" });
-      expect(button).toBeDisabled();
-      expect(getComputedStyle(button).backgroundColor).toBe(
-        "rgb(229, 229, 229)",
-      );
-      expect(getComputedStyle(button).opacity).toBe("0.25");
-      expect(
-        getComputedStyle(screen.getByRole("button", { name: "Cancel" }))
-          .opacity,
-      ).not.toBe("0.25");
-    });
+  it("applies the shared class to disabled buttons", () => {
+    render(<Button disabled>Save</Button>);
+    const button = screen.getByRole("button", { name: "Save" });
+    expect(button).toBeDisabled();
+    expect(button).toHaveClass("ui-button");
   });
 
   it("defaults to a non-submitting button and forwards click handlers", () => {

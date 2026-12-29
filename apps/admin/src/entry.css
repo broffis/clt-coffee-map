@@ -1,0 +1,6 @@
+@import "tailwindcss";
+@import "@clt-coffee/ui/theme.css";
+@import "@clt-coffee/ui/base.css";
+@import "./styles.css";
+/* Shared components come last so they win over app rules of equal weight. */
+@import "@clt-coffee/ui/styles.css";

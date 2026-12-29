@@ -2,9 +2,25 @@
 
 `@clt-coffee/ui` contains presentation components shared by both applications.
 Import components from their subpaths (`@clt-coffee/ui/button` and
-`@clt-coffee/ui/link`) and import `@clt-coffee/ui/styles.css` once from the
-application's root. Do not put routing, data access, authorization or application
-workflows in this package.
+`@clt-coffee/ui/link`) and import the stylesheets once, through the
+application's `src/entry.css`. Do not put routing, data access, authorization or
+application workflows in this package.
+
+## Styling
+
+Styles use Tailwind CSS through `@apply`; see
+[ADR 0014](../../docs/decisions/0014-tailwind-css.md). Keep semantic class
+names in components, put class rules in `@layer components`, and use shared
+tokens from `theme.css`. Use plain CSS when a utility would be unclear. Tests
+assert class names, so check visual changes in Storybook or a browser.
+
+Draw edges and states with box-shadow: `inset-ring` for edges (2px for input
+errors) and `ring-2` for focus. State changes must not alter size or padding.
+Set `border-0` on elements with a native border. Fieldsets with a legend are the
+exception: use a real 1px border so the legend interrupts the line.
+
+`base.css` restores browser defaults that Tailwind's Preflight removes. A new
+element type (for example `ol` or `h6`) needs explicit styles or an entry there.
 
 Disabled buttons and form controls use a light grey background and 25%
 opacity, including controls disabled by a fieldset. This styling does not
@@ -78,7 +94,8 @@ for a named section (supply a heading and `aria-labelledby`, or an
 It forwards native props and refs. Compose controls, nested groups, actions,
 and layout as needed; the caller owns filter state and reset behavior. The
 shared stylesheet provides the container appearance, with
-`--ui-filter-group-padding`, `--ui-filter-group-border`,
+`--ui-filter-group-padding`, `--ui-filter-group-shadow` (the box-shadow edge;
+fieldsets use a border instead),
 `--ui-filter-group-radius`, and `--ui-filter-group-background` available for
 app-specific presentation.
 

@@ -1,0 +1,17 @@
+/* `static` keeps every token available to plain `var()` declarations. */
+@theme static {
+  --color-page: #f7f6f3;
+  --color-surface: #fff;
+  --color-subtle: #f1efeb;
+  --color-ink: #242522;
+  --color-muted: #565b55;
+  --color-line: #d7dad4;
+  --color-line-card: #ddd5c7;
+  --color-line-control: #b9b3a8;
+  --color-accent: #305d49;
+  --color-accent-hover: #214634;
+  --color-focus: #005fcc;
+  --color-error: #9c2828;
+  --color-disabled: #e5e5e5;
+  --shadow-panel: 0 2px 12px rgb(27 37 29 / 5%);
+}
