@@ -200,9 +200,9 @@ refactor: existing workflow tests should continue passing unchanged. Investigate
 failures rather than changing expectations to match a migration; discuss any
 intentional behavioral change separately. Add focused tests for new shared
 component behavior without coupling existing workflow tests to CSS classes.
-Root Vitest currently discovers tests only under `apps/*/tests`;
-extend discovery if package-local tests are added. Its coverage configuration
-already includes `packages/*/src`, including unimported source.
+Root Vitest discovers shared component tests under `packages/*/tests` as well
+as application tests. Its coverage configuration includes `packages/*/src`,
+including unimported source.
 
 ## Verification for each migration
 

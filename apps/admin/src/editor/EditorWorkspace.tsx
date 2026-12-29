@@ -1,4 +1,4 @@
-import { Button } from "@clt-coffee/ui";
+import { Button, Link } from "@clt-coffee/ui";
 import { useCallback, useEffect, useId, useState } from "react";
 import { Modal } from "../components/Modal";
 import type { RegularHours } from "../domain/hours";
@@ -795,14 +795,14 @@ export function EditorWorkspace({
                   <div>
                     <h3 className="shop-card__name">{shop.name}</h3>
                     {shop.website !== "" && (
-                      <a
+                      <Link
                         className="shop-card__website"
                         href={shop.website}
                         target="_blank"
                         rel="noreferrer"
                       >
                         {shop.website.replace(/^https?:\/\//, "")}
-                      </a>
+                      </Link>
                     )}
                   </div>
                   <span
