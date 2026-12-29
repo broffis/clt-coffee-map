@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.17.0](https://github.com/broffis/clt-coffee-map/compare/admin-v0.16.0...admin-v0.17.0) (2026-12-29)
+
+
+### Features
+
+* **ui:** add tailwind css and migrate styles ([#141](https://github.com/broffis/clt-coffee-map/issues/141)) ([4d08d62](https://github.com/broffis/clt-coffee-map/commit/4d08d62b7255ac83f9fb90ea53463b76f166e117))
+
 ## [0.16.0](https://github.com/broffis/clt-coffee-map/compare/admin-v0.15.0...admin-v0.16.0) (2026-12-29)
 
 
