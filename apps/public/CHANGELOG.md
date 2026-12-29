@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.11.0](https://github.com/broffis/clt-coffee-map/compare/public-v0.10.0...public-v0.11.0) (2026-12-29)
+
+
+### Features
+
+* **ui:** add tailwind css and migrate styles ([#141](https://github.com/broffis/clt-coffee-map/issues/141)) ([4d08d62](https://github.com/broffis/clt-coffee-map/commit/4d08d62b7255ac83f9fb90ea53463b76f166e117))
+
 ## [0.10.0](https://github.com/broffis/clt-coffee-map/compare/public-v0.9.0...public-v0.10.0) (2026-12-29)
 
 
