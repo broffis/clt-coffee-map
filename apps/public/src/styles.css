@@ -1,12 +1,6 @@
 @layer base {
   :root {
-    @apply bg-page text-[1rem] leading-[1.5] text-ink;
-    --font-body:
-      system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-    --radius-control: 0.5rem;
-    --radius-card: 0.75rem;
-    --radius-panel: 1rem;
-    font-family: var(--font-body);
+    @apply font-sans text-base leading-normal text-ink;
   }
 
   * {
@@ -14,7 +8,7 @@
   }
 
   body {
-    @apply m-0;
+    @apply m-0 bg-page-glow;
   }
 
   a {
@@ -40,7 +34,7 @@
   select:not(.ui-select),
   input:not([type="checkbox"]):not(.ui-text-input),
   textarea:not(.ui-textarea) {
-    @apply rounded-(--radius-control) border-0 bg-surface px-3 py-[0.65rem] text-ink inset-ring inset-ring-line;
+    @apply rounded-lg border-0 bg-surface px-3 py-2.5 text-ink inset-ring inset-ring-line-strong;
   }
 
   button {
@@ -69,15 +63,15 @@
 @layer components {
   .site-header,
   .site-main {
-    @apply mx-auto my-0 w-[min(1200px,calc(100%-2rem))];
+    @apply mx-auto my-0 w-full max-w-6xl px-4;
   }
 
   .site-header {
-    @apply px-0 pt-12 pb-8;
+    @apply pt-12 pb-8;
   }
 
   .site-header h1 {
-    @apply m-0 mb-2 text-[clamp(2rem,4vw,2.75rem)] leading-[1.1] tracking-[-0.035em];
+    @apply m-0 mb-2 text-3xl leading-tight tracking-tight md:text-4xl;
   }
 
   .site-header p {
@@ -85,7 +79,7 @@
   }
 
   .site-header .site-eyebrow {
-    @apply mb-2 text-[0.875rem] font-bold tracking-[0.06em] text-accent uppercase;
+    @apply mb-2 text-sm font-bold tracking-wider text-accent uppercase;
   }
 
   .site-main {
@@ -93,7 +87,7 @@
   }
 
   .site-footer {
-    @apply mx-auto my-0 w-[min(1200px,calc(100%-2rem))] px-0 pt-0 pb-8 text-[0.875rem] text-muted;
+    @apply mx-auto my-0 w-full max-w-6xl px-4 pt-0 pb-8 text-sm text-muted;
   }
 
   .site-footer p {
@@ -101,7 +95,7 @@
   }
 
   .suggestion-panel {
-    @apply mb-6 rounded-(--radius-panel) bg-surface p-4 inset-ring inset-ring-line;
+    @apply mb-6 rounded-xl bg-surface p-4 inset-ring inset-ring-line;
   }
 
   .suggestion-panel summary {
@@ -125,12 +119,12 @@
   }
 
   .suggestion-honeypot {
-    @apply absolute left-[-10000px];
+    @apply sr-only;
   }
 
   .discovery-list,
   .discovery-map-panel {
-    @apply min-w-0 rounded-(--radius-panel) bg-surface shadow-panel;
+    @apply min-w-0 rounded-xl bg-surface shadow-sm;
   }
 
   .discovery-list {
@@ -143,32 +137,31 @@
   }
 
   .filter-panel {
-    @apply mb-6;
-    --ui-filter-group-padding: calc(var(--spacing) * 6);
-    --ui-filter-group-shadow:
-      inset 0 0 0 1px var(--color-line), var(--shadow-panel);
-    --ui-filter-group-radius: var(--radius-panel);
-    --ui-filter-group-background: var(--color-surface);
+    @apply mb-6 rounded-xl p-6 shadow-sm;
   }
 
   .filter-heading h2,
   .discovery-list-heading h2,
   .map-panel-heading h2 {
-    @apply m-0 text-[1.25rem] leading-[1.3];
+    @apply m-0 text-xl leading-snug;
   }
 
   .filter-heading p,
   .discovery-list-heading p,
   .map-panel-heading span {
-    @apply mx-0 mt-1 mb-0 text-[0.875rem] text-muted;
+    @apply mx-0 mt-1 mb-0 text-sm text-muted;
   }
 
   .directory-toolbar {
-    @apply mx-0 mt-5 mb-4 grid grid-cols-[minmax(12rem,2fr)_repeat(2,minmax(9rem,1fr))] gap-4;
+    @apply mx-0 mt-5 mb-4 grid grid-cols-4 gap-4;
   }
 
   .directory-toolbar label {
-    @apply grid min-w-0 gap-2 text-[0.875rem] font-semibold;
+    @apply grid min-w-0 gap-2 text-sm font-semibold;
+  }
+
+  .directory-toolbar label:first-child {
+    @apply col-span-2;
   }
 
   .directory-toolbar input,
@@ -182,7 +175,7 @@
 
   .classification-filters fieldset {
     /* A real border, so the legend interrupts it. */
-    @apply flex flex-wrap gap-4 rounded-(--radius-control) border border-line;
+    @apply flex flex-wrap gap-4 rounded-lg border border-line;
   }
 
   .classification-filters label {
@@ -194,7 +187,7 @@
   }
 
   .discovery-layout {
-    @apply grid grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] items-start gap-6;
+    @apply grid grid-cols-2 items-start gap-6;
   }
 
   .discovery-list {
@@ -210,11 +203,15 @@
   }
 
   .shop-card {
-    @apply grid grid-cols-[6rem_minmax(0,1fr)] items-start gap-4 rounded-(--radius-card) p-3 inset-ring inset-ring-line;
+    @apply flex items-start gap-4 rounded-xl p-3 inset-ring inset-ring-line;
   }
 
   .shop-card img {
-    @apply block aspect-square h-auto w-full rounded-(--radius-control) object-cover;
+    @apply block size-24 shrink-0 rounded-lg object-cover;
+  }
+
+  .shop-card-content {
+    @apply min-w-0 flex-1;
   }
 
   .shop-card img.shop-logo,
@@ -228,15 +225,15 @@
   }
 
   .shop-card h3 {
-    @apply m-0 text-[1rem] wrap-anywhere;
+    @apply m-0 text-base wrap-anywhere;
   }
 
   .shop-card h3 a {
-    @apply text-ink decoration-[1px] underline-offset-[0.18em];
+    @apply text-ink decoration-1 underline-offset-4;
   }
 
   .shop-card p {
-    @apply mx-0 mt-1 mb-0 text-[0.875rem] wrap-anywhere text-muted;
+    @apply mx-0 mt-1 mb-0 text-sm wrap-anywhere text-muted;
   }
 
   .discovery-map-panel {
@@ -252,7 +249,7 @@
   }
 
   .shop-map-popup img {
-    @apply mb-2 block max-h-[120px] w-full max-w-[200px] object-contain;
+    @apply mb-2 block max-h-30 w-full max-w-50 object-contain;
   }
 
   .map-fallback {
@@ -264,16 +261,16 @@
   }
 
   .shop-detail-placeholder {
-    @apply block w-[min(100%,18rem)];
+    @apply block w-full max-w-72;
   }
 
   @media (max-width: 700px) {
     .site-header {
-      @apply px-0 pt-8 pb-6;
+      @apply pt-8 pb-6;
     }
 
     .filter-panel {
-      --ui-filter-group-padding: calc(var(--spacing) * 4);
+      @apply p-4;
     }
 
     .discovery-list {
@@ -281,11 +278,15 @@
     }
 
     .directory-toolbar {
-      @apply grid-cols-[1fr];
+      @apply grid-cols-1;
+    }
+
+    .directory-toolbar label:first-child {
+      @apply col-span-1;
     }
 
     .mobile-view-toggle {
-      @apply flex gap-1 rounded-(--radius-control) bg-subtle p-1;
+      @apply flex gap-1 rounded-lg bg-subtle p-1;
     }
 
     .mobile-view-toggle button {
@@ -310,13 +311,13 @@
     }
 
     .map-view {
-      @apply h-[min(65vh,36rem)];
+      @apply h-96;
     }
   }
 
   @media (max-width: 360px) {
-    .shop-card {
-      @apply grid-cols-[4.5rem_minmax(0,1fr)];
+    .shop-card img {
+      @apply size-18;
     }
   }
 }

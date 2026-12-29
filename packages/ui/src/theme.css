@@ -1,17 +1,33 @@
 /* `static` keeps every token available to plain `var()` declarations. */
 @theme static {
-  --color-page: #f7f6f3;
+  --color-page: #f4f1eb;
   --color-surface: #fff;
-  --color-subtle: #f1efeb;
-  --color-ink: #242522;
-  --color-muted: #565b55;
-  --color-line: #d7dad4;
-  --color-line-card: #ddd5c7;
-  --color-line-control: #b9b3a8;
-  --color-accent: #305d49;
-  --color-accent-hover: #214634;
+  --color-surface-warm: #fffaf2;
+  --color-subtle: #efede7;
+  --color-ink: #1f2933;
+  --color-muted: #5a6064;
+  --color-line: #ddd5c7;
+  --color-line-strong: #b9b3a8;
+  --color-accent: #72583a;
+  --color-accent-hover: #54402a;
   --color-focus: #005fcc;
   --color-error: #9c2828;
   --color-disabled: #e5e5e5;
-  --shadow-panel: 0 2px 12px rgb(27 37 29 / 5%);
+  --color-success: #246142;
+  --color-success-subtle: #dff1e5;
+  --color-success-line: #b6dac2;
+  --color-warning: #77551f;
+  --color-warning-subtle: #f7edcf;
+  --color-warning-line: #e5d49e;
+  --inset-shadow-divider: inset 0 1px 0 var(--color-line);
+}
+
+@utility bg-page-glow {
+  background:
+    radial-gradient(
+      circle at top left,
+      var(--color-surface-warm) 0,
+      transparent 24rem
+    ),
+    var(--color-page);
 }

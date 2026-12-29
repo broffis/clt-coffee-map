@@ -18,17 +18,22 @@ licensed and add no service or recurring cost.
 
 - Keep semantic class names in components and apply utilities with `@apply` in
   stylesheets.
-- Use plain CSS where utilities are unclear: component custom-property hooks,
-  `font: inherit`, gradients, data-URL images, generated content, forced
-  colors and `details-content` animation.
-- Keep shared colors and shadows in `packages/ui/src/theme.css`.
+- Prefer default scale utilities for spacing, sizing, radius and type over
+  arbitrary `[...]` values. Controls use `rounded-lg`, cards and panels
+  `rounded-xl`.
+- Both apps share one warm palette of named colors in
+  `packages/ui/src/theme.css`.
+- Use plain CSS where utilities are unclear: `font: inherit`, gradients,
+  data-URL images, generated content, forced colors and `details-content`
+  animation.
 - Draw edges, errors and focus with box-shadow (`inset-ring`, 2px for input
   errors; `ring-2` for focus) so state changes never shift layout. Forced-colors
   mode hides shadows, so field edges and error rings are not visible there;
   focus keeps a transparent outline (`outline-hidden`) that it does show.
   Fieldsets with a legend are the exception: they use a real 1px border,
   because a box-shadow runs behind the legend text.
-- Each app imports one `src/entry.css`, which fixes the cascade order. Element
+- Each app imports one `src/entry.css`, which fixes the cascade order: app
+  rules come after shared ones so they can restyle components with utilities. Element
   rules go in `@layer base`; class rules go in `@layer components`.
 - Keep Preflight on. `packages/ui/src/base.css` restores the browser defaults
   the current screens depend on; remove entries as elements gain explicit

@@ -9,13 +9,11 @@
 
 @layer components {
   .ui-dialog {
-    @apply box-border max-h-[calc(100%-2rem)] rounded-[0.9rem] border-0 bg-white text-ink inset-ring inset-ring-line-card shadow-[0_16px_48px_rgb(31_41_51/25%)];
-    width: var(--ui-dialog-width, min(36rem, calc(100% - 2rem)));
-    padding: var(--ui-dialog-padding, 1.25rem);
+    @apply box-border max-h-11/12 w-11/12 max-w-xl rounded-xl border-0 bg-surface p-5 text-ink inset-ring inset-ring-line shadow-2xl;
   }
 
   .ui-dialog::backdrop {
-    @apply bg-[rgb(31_41_51/60%)];
+    @apply bg-ink/60;
   }
 
   .ui-dialog__header,
@@ -40,30 +38,21 @@
   }
 
   .ui-filter-group {
-    @apply min-w-0;
-    padding: var(--ui-filter-group-padding, 1rem);
-    border: 0;
-    box-shadow: var(
-      --ui-filter-group-shadow,
-      inset 0 0 0 1px var(--color-line-card)
-    );
-    border-radius: var(--ui-filter-group-radius, 0.65rem);
-    background: var(--ui-filter-group-background, #fff);
+    @apply min-w-0 rounded-lg border-0 bg-surface p-4 inset-ring inset-ring-line;
   }
 
   /* A real border, so the legend interrupts it. */
   fieldset.ui-filter-group {
-    @apply border border-line-card;
-    box-shadow: var(--ui-filter-group-shadow, none);
+    @apply border border-line inset-ring-0;
   }
 
   .ui-button {
-    @apply min-h-10 cursor-pointer rounded-lg border-0 bg-white px-3 py-[0.65rem] text-ink inset-ring inset-ring-line-control transition-none;
+    @apply min-h-10 cursor-pointer rounded-lg border-0 bg-surface px-3 py-2.5 text-ink inset-ring inset-ring-line-strong transition-none;
     font: inherit;
   }
 
   .ui-button:hover:not(:disabled) {
-    @apply bg-[#f1f5f2] inset-ring-accent shadow-none;
+    @apply bg-surface-warm inset-ring-accent shadow-none;
     transform: none;
   }
 
@@ -82,12 +71,11 @@
   }
 
   .ui-link {
-    @apply underline underline-offset-[0.18em];
-    color: var(--ui-link-color, var(--color-accent));
+    @apply text-accent underline underline-offset-4;
   }
 
   .ui-link:hover {
-    color: var(--ui-link-hover-color, var(--color-accent-hover));
+    @apply text-accent-hover;
   }
 
   .ui-required-marker,
@@ -96,12 +84,12 @@
   }
 
   .ui-message--success {
-    @apply text-accent;
+    @apply text-success;
   }
 
   label + .ui-required-marker,
   .ui-checkbox-label .ui-required-marker {
-    @apply ms-[0.25em];
+    @apply ms-1;
   }
 
   .ui-checkbox-label {
@@ -115,7 +103,7 @@
   .ui-text-input,
   .ui-textarea,
   .ui-select {
-    @apply box-border block min-h-10 w-full min-w-0 rounded-lg border-0 bg-white px-3 py-[0.65rem] text-ink inset-ring inset-ring-line-control;
+    @apply box-border block min-h-10 w-full min-w-0 rounded-lg border-0 bg-surface px-3 py-2.5 text-ink inset-ring inset-ring-line-strong;
     font: inherit;
   }
 

@@ -1,19 +1,12 @@
 @layer base {
   :root {
-    @apply text-[#1f2933];
-    background: #f4f1eb;
-    font-family:
-      Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI",
-      sans-serif;
+    @apply font-sans text-ink;
     font-synthesis: none;
     text-rendering: optimizeLegibility;
   }
 
   body {
-    @apply m-0 min-w-[320px];
-    background:
-      radial-gradient(circle at top left, #fffaf2 0, transparent 24rem),
-      #f4f1eb;
+    @apply m-0 min-w-80 bg-page-glow;
   }
 
   button,
@@ -33,13 +26,13 @@
   }
 
   button {
-    @apply min-h-9 cursor-pointer rounded-[0.55rem] border-0 bg-white px-[0.78rem] py-[0.48rem] text-[#2f3a44] inset-ring inset-ring-line-control;
+    @apply min-h-9 cursor-pointer rounded-lg border-0 bg-surface px-3 py-2 text-ink inset-ring inset-ring-line-strong;
   }
 
   input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
   select,
   textarea {
-    @apply border-0 inset-ring inset-ring-line-control;
+    @apply border-0 inset-ring inset-ring-line-strong;
   }
 
   :focus-visible {
@@ -47,7 +40,7 @@
   }
 
   button:hover:not(:disabled) {
-    @apply bg-[#fffaf2] inset-ring-[#72583a] shadow-[0_2px_8px_rgb(66_50_30/10%)];
+    @apply bg-surface-warm inset-ring-accent shadow-md;
     transform: translateY(-1px);
   }
 
@@ -59,7 +52,7 @@
   }
 
   main {
-    @apply mx-auto my-0 w-[min(1120px,calc(100%-2rem))] px-0 pt-8 pb-16;
+    @apply mx-auto my-0 box-border w-full max-w-6xl px-4 pt-8 pb-16;
   }
 }
 
@@ -95,11 +88,11 @@
   }
 
   .editor-filters label {
-    @apply grid flex-[1_1_10rem] gap-[0.35rem];
+    @apply grid flex-1 basis-40 gap-1.5;
   }
 
   .editor-filters select {
-    @apply box-border min-h-10 min-w-0 rounded-[0.45rem] border-0 bg-white p-2 inset-ring inset-ring-line-control;
+    @apply box-border min-h-10 min-w-0 rounded-lg border-0 bg-surface p-2 inset-ring inset-ring-line-strong;
   }
 
   .shop-grid,
@@ -116,7 +109,7 @@
   }
 
   .shop-card {
-    @apply box-border h-full min-w-0 overflow-hidden rounded-[0.9rem] bg-[rgb(255_255_255/92%)] p-5 inset-ring inset-ring-line-card shadow-[0_1px_2px_rgb(68_54_35/6%),0_12px_32px_rgb(68_54_35/7%)];
+    @apply box-border h-full min-w-0 overflow-hidden rounded-xl bg-surface p-5 inset-ring inset-ring-line shadow-md;
   }
 
   .shop-card__header,
@@ -133,48 +126,44 @@
   }
 
   .shop-card__name {
-    @apply mx-0 mt-0 mb-[0.2rem] text-[1.08rem] leading-[1.3];
+    @apply mx-0 mt-0 mb-1 text-lg leading-snug;
   }
 
   .shop-card__website {
-    @apply text-[0.86rem] wrap-anywhere text-[#76592f] no-underline;
-  }
-
-  .shop-card__website:hover {
-    @apply underline;
+    @apply text-sm wrap-anywhere;
   }
 
   .shop-card__actions,
   .location-card__actions {
-    @apply mt-[0.85rem] flex-wrap gap-2;
+    @apply mt-3.5 flex-wrap gap-2;
   }
 
   .publication-badge {
-    @apply flex-[0_0_auto] rounded-[999px] px-[0.58rem] py-[0.28rem] text-[0.72rem] font-[750] tracking-[0.02em];
+    @apply flex-none rounded-full px-2.5 py-1 text-xs font-bold tracking-wide;
   }
 
   .publication-badge--draft {
-    @apply bg-[#f7edcf] text-[#77551f] inset-ring inset-ring-[#e5d49e];
+    @apply bg-warning-subtle text-warning inset-ring inset-ring-warning-line;
   }
 
   .publication-badge--hidden {
-    @apply shrink bg-[#efede7] text-center text-[#5a6064] inset-ring inset-ring-[#d5d0c7];
+    @apply shrink bg-subtle text-center text-muted inset-ring inset-ring-line;
   }
 
   .publication-badge--published {
-    @apply bg-[#dff1e5] text-[#246142] inset-ring inset-ring-[#b6dac2];
+    @apply bg-success-subtle text-success inset-ring inset-ring-success-line;
   }
 
   .location-list-heading {
-    @apply mx-0 mt-5 mb-3 justify-between px-1 pt-5 pb-0 inset-shadow-[0_1px_0_#eee8dc];
+    @apply mx-0 mt-5 mb-3 justify-between px-1 pt-5 pb-0 inset-shadow-divider;
   }
 
   .location-list-heading h4 {
-    @apply m-0 text-[0.82rem] tracking-[0.07em] text-[#68727b] uppercase;
+    @apply m-0 text-xs tracking-wider text-muted uppercase;
   }
 
   .location-list-heading span {
-    @apply grid h-[1.55rem] w-[1.55rem] place-items-center rounded-[999px] bg-[#efede7] text-[0.78rem] text-[#68727b];
+    @apply grid size-6 place-items-center rounded-full bg-subtle text-xs text-muted;
   }
 
   .location-grid {
@@ -182,7 +171,7 @@
   }
 
   .location-card {
-    @apply box-border h-full rounded-[0.65rem] bg-[#fcfbf8] p-5 inset-ring inset-ring-[#e7e0d4];
+    @apply box-border h-full rounded-xl bg-surface-warm p-5 inset-ring inset-ring-line;
   }
 
   .location-card__header strong,
@@ -191,7 +180,7 @@
   }
 
   .location-card__postal {
-    @apply mt-[0.18rem] text-[0.78rem] text-[#747d84];
+    @apply mt-1 text-xs text-muted;
   }
 
   .location-card summary {
@@ -203,7 +192,7 @@
   }
 
   .location-card summary::after {
-    @apply text-[1.2rem];
+    @apply text-xl;
     content: "+";
   }
 
@@ -249,7 +238,7 @@
   }
 
   :is(.shop-draft-form, .location-draft-form) label {
-    @apply mb-[0.35rem] inline-block font-semibold;
+    @apply mb-1.5 inline-block font-semibold;
   }
 
   :is(.shop-draft-form, .location-draft-form)
@@ -257,7 +246,7 @@
   .confirmation-controls input,
   :is(.shop-draft-form, .location-draft-form, .editor-filters)
     select:not(.ui-select) {
-    @apply box-border block min-h-10 w-full rounded-[0.45rem] border-0 bg-white p-2 inset-ring inset-ring-line-control;
+    @apply box-border block min-h-10 w-full rounded-lg border-0 bg-surface p-2 inset-ring inset-ring-line-strong;
   }
 
   /* Native checkboxes ignore borders but would draw the edge shadow. */
@@ -295,7 +284,7 @@
 
   :is(.shop-draft-form, .location-draft-form) fieldset fieldset {
     /* A real border, so the legend interrupts it. */
-    @apply rounded-[0.65rem] border border-line-card;
+    @apply rounded-lg border border-line;
   }
 
   .shop-draft-form fieldset fieldset {
@@ -311,12 +300,12 @@
   }
 
   .location-draft-form fieldset fieldset {
-    @apply min-w-0 p-[0.4rem];
+    @apply min-w-0 p-1.5;
   }
 
   .hours-table th,
   .hours-table td {
-    @apply p-[0.2rem] text-left align-middle;
+    @apply p-1 text-left align-middle;
   }
 
   .hours-table th:first-child {
@@ -336,7 +325,7 @@
   }
 
   .hours-day__name button {
-    @apply ml-[0.2rem] px-[0.35rem] py-[0.15rem];
+    @apply ml-1 px-1.5 py-0.5;
   }
 
   .hours-day__short-name {
@@ -345,17 +334,16 @@
 
   @media (max-width: 40rem) {
     .admin-modal:has(.location-draft-form) {
-      --ui-dialog-width: calc(100% - 1rem);
-      --ui-dialog-padding: 0.65rem;
+      @apply w-19/20 p-2.5;
     }
 
     .hours-table {
-      @apply text-[0.7rem];
+      @apply text-xs;
     }
 
     .hours-table th:first-child,
     .hours-table th:last-child {
-      @apply w-[2.4rem];
+      @apply w-10;
     }
 
     .hours-day__full-name {
@@ -367,7 +355,7 @@
     }
 
     .location-draft-form .hours-table input[type="time"] {
-      @apply px-0 py-[0.2rem] text-[0.7rem];
+      @apply px-0 py-1 text-xs;
     }
   }
 
@@ -379,7 +367,7 @@
 
   @media (max-width: 640px) {
     main {
-      @apply w-[min(100%-1rem,1120px)] pt-4;
+      @apply px-2 pt-4;
     }
 
     .shop-grid {
