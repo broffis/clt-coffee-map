@@ -25,6 +25,7 @@
   "devDependencies": {
     "@biomejs/biome": "2.6.8",
     "@storybook/tanstack-react": "11.1.0",
+    "@tailwindcss/vite": "4.3.5",
     "@tanstack/react-router": "1.170.46",
     "@tanstack/router-core": "1.171.39",
     "@testing-library/dom": "10.4.2",
@@ -39,6 +40,7 @@
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "storybook": "11.1.0",
+    "tailwindcss": "4.3.5",
     "typescript": "7.0.2",
     "vite": "8.3.7",
     "vitest": "5.1.0"

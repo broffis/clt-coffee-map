@@ -13,6 +13,8 @@ dialog, with shared CSS and a consistent appearance across apps. Permit modest
 differences in color palettes rather than general app-specific component style
 overrides. Do not require Tailwind
 ([#122](https://github.com/broffis/clt-coffee-map/issues/122)) for this work.
+Tailwind was added afterwards; see
+[ADR 0014](decisions/0014-tailwind-css.md).
 
 The package must not depend on either app, their routers, Clerk, data access,
 server operations, or application-specific validation. Forms, authorization,

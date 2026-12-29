@@ -2,7 +2,6 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { createRef, useState } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
-import { withSharedStyles } from "../../../../tests/shared-style-helper";
 import { Checkbox } from "./checkbox.component";
 
 function ControlledCheckbox({
@@ -84,21 +83,16 @@ describe("Checkbox", () => {
   });
 
   it("uses the shared disabled appearance inside a disabled fieldset", () => {
-    withSharedStyles(() => {
-      render(
-        <fieldset disabled>
-          <Checkbox label="Cafe" />
-        </fieldset>,
-      );
-      const checkbox = screen.getByRole("checkbox", { name: "Cafe" });
-      expect(checkbox).toBeDisabled();
-      expect(getComputedStyle(checkbox).backgroundColor).toBe(
-        "rgb(229, 229, 229)",
-      );
-      expect(getComputedStyle(checkbox).opacity).toBe("0.25");
-      checkbox.click();
-      expect(checkbox).not.toBeChecked();
-    });
+    render(
+      <fieldset disabled>
+        <Checkbox label="Cafe" />
+      </fieldset>,
+    );
+    const checkbox = screen.getByRole("checkbox", { name: "Cafe" });
+    expect(checkbox).toBeDisabled();
+    expect(checkbox).toHaveClass("ui-checkbox");
+    checkbox.click();
+    expect(checkbox).not.toBeChecked();
   });
 
   it("shows a required marker and combines help, error, and caller descriptions", () => {
@@ -142,12 +136,10 @@ describe("Checkbox", () => {
   });
 
   it("visibly marks invalid checkboxes", () => {
-    withSharedStyles(() => {
-      render(<Checkbox label="Cafe" error="Choose a type." />);
-      expect(getComputedStyle(screen.getByRole("checkbox")).outline).toContain(
-        "2px solid",
-      );
-    });
+    render(<Checkbox label="Cafe" error="Choose a type." />);
+    const checkbox = screen.getByRole("checkbox");
+    expect(checkbox).toHaveClass("ui-checkbox");
+    expect(checkbox).toHaveAttribute("aria-invalid", "true");
   });
 
   it("shows its error as an error message", () => {

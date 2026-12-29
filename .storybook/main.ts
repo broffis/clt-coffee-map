@@ -1,4 +1,5 @@
 import type { StorybookConfig } from "@storybook/tanstack-react";
+import tailwindcss from "@tailwindcss/vite";
 
 const config: StorybookConfig = {
   stories: [
@@ -9,6 +10,10 @@ const config: StorybookConfig = {
   framework: "@storybook/tanstack-react",
   features: { docgenServer: false },
   typescript: { reactDocgen: false },
+  viteFinal: (viteConfig) => ({
+    ...viteConfig,
+    plugins: [...(viteConfig.plugins ?? []), tailwindcss()],
+  }),
 };
 
 export default config;

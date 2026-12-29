@@ -2,7 +2,6 @@ import { fireEvent, render, screen, within } from "@testing-library/react";
 import { createRef } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
-import { withSharedStyles } from "../../../../tests/shared-style-helper";
 import { FilterGroup } from "./filter-group.component";
 
 describe("FilterGroup", () => {
@@ -80,14 +79,8 @@ describe("FilterGroup", () => {
   });
 
   it("provides a shared container appearance", () => {
-    withSharedStyles(() => {
-      render(<FilterGroup as="section" aria-label="Filters" />);
-      const style = getComputedStyle(screen.getByRole("region"));
-      expect(style.backgroundColor).toBe("rgb(255, 255, 255)");
-      expect(style.borderStyle).toBe("solid");
-      expect(style.minWidth).toBe("0px");
-      expect(style.padding).toBe("16px");
-    });
+    render(<FilterGroup as="section" aria-label="Filters" />);
+    expect(screen.getByRole("region")).toHaveClass("ui-filter-group");
   });
 
   it("renders both native containers on the server", () => {

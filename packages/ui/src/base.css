@@ -1,0 +1,92 @@
+/*
+ * Restores the browser defaults that Preflight removes and the apps still rely
+ * on. Delete an entry once every use of that element is styled explicitly.
+ */
+@layer base {
+  html {
+    line-height: revert;
+    font-family: revert;
+  }
+
+  *,
+  ::before,
+  ::after {
+    box-sizing: revert;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  h5 {
+    margin: revert;
+    font-size: revert;
+    font-weight: revert;
+  }
+
+  p {
+    margin: revert;
+  }
+
+  ul {
+    margin: revert;
+    padding: revert;
+    list-style: revert;
+  }
+
+  a {
+    color: revert;
+    text-decoration: revert;
+  }
+
+  button,
+  input,
+  select,
+  textarea,
+  ::file-selector-button {
+    margin: revert;
+    padding: revert;
+    border: revert;
+    border-radius: revert;
+    background-color: revert;
+    color: revert;
+    font: revert;
+    letter-spacing: revert;
+    opacity: revert;
+  }
+
+  textarea {
+    resize: revert;
+  }
+
+  option {
+    padding: revert;
+  }
+
+  ::placeholder {
+    color: revert;
+  }
+
+  fieldset,
+  legend,
+  dialog {
+    margin: revert;
+    padding: revert;
+    border: revert;
+  }
+
+  table {
+    border-collapse: revert;
+  }
+
+  th,
+  td {
+    padding: revert;
+  }
+
+  img,
+  svg {
+    display: revert;
+    vertical-align: revert;
+  }
+}

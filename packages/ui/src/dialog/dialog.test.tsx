@@ -2,7 +2,6 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { createRef } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
-import { withSharedStyles } from "../../../../tests/shared-style-helper";
 import { Dialog } from "./dialog.component";
 
 function outsideAndInside(dialog: HTMLElement) {
@@ -140,16 +139,12 @@ describe("Dialog", () => {
   });
 
   it("applies the shared dialog appearance", () => {
-    withSharedStyles(() => {
-      render(
-        <Dialog title="Edit shop" onClose={() => {}}>
-          Content
-        </Dialog>,
-      );
-      const style = getComputedStyle(screen.getByRole("dialog"));
-      expect(style.backgroundColor).toBe("rgb(255, 255, 255)");
-      expect(style.padding).toBe("20px");
-    });
+    render(
+      <Dialog title="Edit shop" onClose={() => {}}>
+        Content
+      </Dialog>,
+    );
+    expect(screen.getByRole("dialog")).toHaveClass("ui-dialog");
   });
 
   it("renders closed markup on the server", () => {

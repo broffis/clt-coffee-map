@@ -6,8 +6,7 @@ import {
 } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { DataAttribution } from "../data-attribution";
-import "../styles.css";
-import "@clt-coffee/ui/styles.css";
+import "../entry.css";
 
 export const Route = createRootRoute({
   head: () => ({
@@ -15,7 +14,7 @@ export const Route = createRootRoute({
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       { title: "CLT Coffee Map" },
-      { name: "theme-color", content: "#5b351f" },
+      { name: "theme-color", content: "#72583a" },
     ],
     links: [{ rel: "manifest", href: "/site.webmanifest" }],
   }),

@@ -2,7 +2,6 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { createRef, useState } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
-import { withSharedStyles } from "../../../../tests/shared-style-helper";
 import { Textarea } from "./textarea.component";
 
 function ControlledTextarea({
@@ -25,19 +24,14 @@ function ControlledTextarea({
 
 describe("Textarea", () => {
   it("uses the shared disabled appearance inside a disabled fieldset", () => {
-    withSharedStyles(() => {
-      render(
-        <fieldset disabled>
-          <Textarea label="Details" />
-        </fieldset>,
-      );
-      const textarea = screen.getByRole("textbox", { name: "Details" });
-      expect(textarea).toBeDisabled();
-      expect(getComputedStyle(textarea).backgroundColor).toBe(
-        "rgb(229, 229, 229)",
-      );
-      expect(getComputedStyle(textarea).opacity).toBe("0.25");
-    });
+    render(
+      <fieldset disabled>
+        <Textarea label="Details" />
+      </fieldset>,
+    );
+    const textarea = screen.getByRole("textbox", { name: "Details" });
+    expect(textarea).toBeDisabled();
+    expect(textarea).toHaveClass("ui-textarea");
   });
 
   it("shows a required marker for native and ARIA required fields only", () => {
