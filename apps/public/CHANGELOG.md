@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.10.0](https://github.com/broffis/clt-coffee-map/compare/public-v0.9.0...public-v0.10.0) (2026-12-29)
+
+
+### Features
+
+* **ui:** add shared component library ([#138](https://github.com/broffis/clt-coffee-map/issues/138)) ([87a1668](https://github.com/broffis/clt-coffee-map/commit/87a1668410d5b051b8be105fd560650cb149b318))
+
 ## [0.9.0](https://github.com/broffis/clt-coffee-map/compare/public-v0.8.0...public-v0.9.0) (2026-12-24)
 
 
