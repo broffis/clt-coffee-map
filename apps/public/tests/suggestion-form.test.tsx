@@ -8,6 +8,18 @@ import {
 } from "../src/suggestions/suggestion-handler";
 
 describe("visitor suggestion form", () => {
+  it("explains required markers and marks the email field", () => {
+    render(<SuggestionForm submit={vi.fn()} />);
+    expect(screen.getByText("Required fields", { exact: false })).toBeVisible();
+    const email = screen.getByRole("textbox", { name: "Follow-up email" });
+    expect(email).toBeRequired();
+    const marker = document.querySelector(
+      'label[for="suggestion-email"] + .ui-required-marker',
+    );
+    expect(marker).toHaveTextContent("*");
+    expect(marker).toHaveAttribute("aria-hidden", "true");
+  });
+
   it("explains retention and validates required fields before submission", async () => {
     const submit = vi.fn();
     render(<SuggestionForm submit={submit} />);
@@ -24,7 +36,7 @@ describe("visitor suggestion form", () => {
     fireEvent.submit(screen.getByRole("form", { name: /suggestion/i }));
     expect(screen.getByText(/enter a shop name/i)).toBeVisible();
     expect(screen.getByText(/enter details/i)).toBeVisible();
-    expect(screen.getByText(/valid email/i)).toBeVisible();
+    expect(screen.getByText(/valid email/i)).toHaveClass("ui-message--error");
     expect(submit).not.toHaveBeenCalled();
   });
 
@@ -75,7 +87,9 @@ describe("visitor suggestion form", () => {
       target: { value: "visitor@example.test" },
     });
     fireEvent.submit(screen.getByRole("form", { name: /suggestion/i }));
-    expect(await screen.findByText(/saved for review/i)).toBeVisible();
+    expect(await screen.findByText(/saved for review/i)).toHaveClass(
+      "ui-message--success",
+    );
     expect(submit).toHaveBeenCalledWith({
       name: "Cafe One",
       details: "A new cafe",
@@ -102,7 +116,9 @@ describe("visitor suggestion form", () => {
       target: { value: "visitor@example.test" },
     });
     fireEvent.submit(screen.getByRole("form", { name: /suggestion/i }));
-    expect(await screen.findByText(/too many attempts/i)).toBeVisible();
+    expect(await screen.findByText(/too many attempts/i)).toHaveClass(
+      "ui-message--error",
+    );
     expect(screen.getByLabelText(/shop name/i)).toHaveValue("Cafe One");
     expect(screen.queryByText(/saved for review/i)).not.toBeInTheDocument();
   });

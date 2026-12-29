@@ -248,3 +248,5 @@ map discovery.
 Validate affected flows with automated accessibility checks and manual
 keyboard testing. Include screen-reader checks for new or substantially
 changed critical flows. Automated checks alone do not establish conformance.
+Follow the [accessibility testing guide](../docs/accessibility-testing.md)
+for component and application checks.

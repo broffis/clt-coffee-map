@@ -1,3 +1,4 @@
+import { Message } from "@clt-coffee/ui/message";
 import { useState } from "react";
 import type {
   BulkAction,
@@ -91,7 +92,7 @@ export function BulkPublication({
       {busy && <p role="status">Processing bulk publication...</p>}
       {message !== null && (
         <div role={message.ok ? "status" : "alert"}>
-          <p>{message.text}</p>
+          <Message>{message.text}</Message>
           {message.issues !== undefined && (
             <ul>
               {message.issues.map((issue) => (

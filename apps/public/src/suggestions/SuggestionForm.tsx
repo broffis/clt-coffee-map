@@ -3,6 +3,10 @@ import {
   type SuggestionInput,
   validateSuggestion,
 } from "@clt-coffee/suggestions";
+import { Button } from "@clt-coffee/ui/button";
+import { Message } from "@clt-coffee/ui/message";
+import { TextInput } from "@clt-coffee/ui/text-input";
+import { Textarea } from "@clt-coffee/ui/textarea";
 import { type FormEvent, useEffect, useRef, useState } from "react";
 
 export type SuggestionSubmission = SuggestionInput & {
@@ -19,7 +23,7 @@ export function SuggestionForm({
   readonly submit: (input: SuggestionSubmission) => Promise<SubmissionOutcome>;
 }) {
   const [errors, setErrors] = useState<SuggestionErrors>({});
-  const [message, setMessage] = useState("");
+  const [message, setMessage] = useState({ text: "", ok: false });
   const [busy, setBusy] = useState(false);
   const formRef = useRef<HTMLFormElement>(null);
 
@@ -36,7 +40,7 @@ export function SuggestionForm({
     const form = event.currentTarget;
     const fields = new FormData(form);
     const validation = validateSuggestion(Object.fromEntries(fields));
-    setMessage("");
+    setMessage({ text: "", ok: false });
     if (!validation.ok) {
       setErrors(validation.errors);
       return;
@@ -50,12 +54,18 @@ export function SuggestionForm({
       });
       if (result.ok) {
         form.reset();
-        setMessage("Your suggestion was saved for review. Thank you!");
+        setMessage({
+          text: "Your suggestion was saved for review. Thank you!",
+          ok: true,
+        });
       } else {
-        setMessage(result.message);
+        setMessage({ text: result.message, ok: false });
       }
     } catch {
-      setMessage("Your suggestion could not be sent. Please try again.");
+      setMessage({
+        text: "Your suggestion could not be sent. Please try again.",
+        ok: false,
+      });
     } finally {
       setBusy(false);
     }
@@ -86,33 +96,35 @@ export function SuggestionForm({
         onSubmit={handleSubmit}
       >
         <fieldset disabled={busy}>
-          <label htmlFor="suggestion-name">Shop name (required)</label>
-          <input
+          <p>
+            <span className="ui-required-marker">*</span> Required fields
+          </p>
+          <TextInput
             id="suggestion-name"
+            label="Shop name"
             name="name"
             required
             maxLength={120}
             aria-invalid={Boolean(errors.name)}
-            aria-describedby={errors.name ? "suggestion-name-error" : undefined}
+            error={errors.name || undefined}
           />
-          {errors.name && <p id="suggestion-name-error">{errors.name}</p>}
 
-          <label htmlFor="suggestion-details">Details (required)</label>
-          <textarea
+          <Textarea
             id="suggestion-details"
+            label="Details"
             name="details"
             required
             maxLength={3000}
             aria-invalid={Boolean(errors.details)}
-            aria-describedby={
-              errors.details ? "suggestion-details-error" : undefined
-            }
+            error={errors.details || undefined}
           />
-          {errors.details && (
-            <p id="suggestion-details-error">{errors.details}</p>
-          )}
 
-          <label htmlFor="suggestion-email">Follow-up email (required)</label>
+          <span>
+            <label htmlFor="suggestion-email">Follow-up email</label>
+            <span className="ui-required-marker" aria-hidden="true">
+              *
+            </span>
+          </span>
           <input
             id="suggestion-email"
             name="email"
@@ -125,7 +137,11 @@ export function SuggestionForm({
               errors.email ? "suggestion-email-error" : undefined
             }
           />
-          {errors.email && <p id="suggestion-email-error">{errors.email}</p>}
+          {errors.email && (
+            <Message id="suggestion-email-error" tone="error">
+              {errors.email}
+            </Message>
+          )}
 
           <label htmlFor="suggestion-address">Address (optional)</label>
           <input
@@ -138,7 +154,9 @@ export function SuggestionForm({
             }
           />
           {errors.address && (
-            <p id="suggestion-address-error">{errors.address}</p>
+            <Message id="suggestion-address-error" tone="error">
+              {errors.address}
+            </Message>
           )}
           <label htmlFor="suggestion-link">HTTPS link (optional)</label>
           <input
@@ -149,7 +167,11 @@ export function SuggestionForm({
             aria-invalid={Boolean(errors.link)}
             aria-describedby={errors.link ? "suggestion-link-error" : undefined}
           />
-          {errors.link && <p id="suggestion-link-error">{errors.link}</p>}
+          {errors.link && (
+            <Message id="suggestion-link-error" tone="error">
+              {errors.link}
+            </Message>
+          )}
           <div className="suggestion-honeypot" aria-hidden="true">
             <label htmlFor="suggestion-company">Company</label>
             <input
@@ -159,12 +181,14 @@ export function SuggestionForm({
               autoComplete="off"
             />
           </div>
-          <button type="submit">
+          <Button type="submit">
             {busy ? "Sending..." : "Send suggestion"}
-          </button>
+          </Button>
         </fieldset>
       </form>
-      <p role="status">{message}</p>
+      <Message role="status" tone={message.ok ? "success" : "error"}>
+        {message.text}
+      </Message>
     </section>
   );
 }

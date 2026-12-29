@@ -1,11 +1,13 @@
+import { Link } from "@clt-coffee/ui/link";
+
 export function DataAttribution() {
   return (
     <footer className="site-footer">
       <p>
         Location data includes{" "}
-        <a href="https://www.openstreetmap.org/copyright">
+        <Link href="https://www.openstreetmap.org/copyright">
           OpenStreetMap contributors
-        </a>
+        </Link>
         , available under the{" "}
         <a href="https://opendatacommons.org/licenses/odbl/1-0/">
           Open Database License

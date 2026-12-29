@@ -1,3 +1,6 @@
+import { Checkbox } from "@clt-coffee/ui/checkbox";
+import { FilterGroup } from "@clt-coffee/ui/filter-group";
+import { Select } from "@clt-coffee/ui/select";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import {
@@ -101,7 +104,11 @@ export function Directory({ data }: { data: PublicHomeData }) {
       </header>
       <div className="site-main">
         <SuggestionPanel />
-        <section className="filter-panel" aria-labelledby="filters-heading">
+        <FilterGroup
+          as="section"
+          className="filter-panel"
+          aria-labelledby="filters-heading"
+        >
           <div className="filter-heading">
             <h2 id="filters-heading">Find a coffee shop</h2>
             <p>Explore by name, neighborhood, or type.</p>
@@ -115,22 +122,20 @@ export function Directory({ data }: { data: PublicHomeData }) {
                 placeholder="Shop or neighborhood"
               />
             </label>
-            <label className="map-limit-control">
-              Neighborhood
-              <span className="select-control">
-                <select
-                  value={neighborhoodId}
-                  onChange={(event) => setNeighborhoodId(event.target.value)}
-                >
-                  <option value="">All neighborhoods</option>
-                  {neighborhoods.map((neighborhood) => (
-                    <option key={neighborhood} value={neighborhood}>
-                      {neighborhood}
-                    </option>
-                  ))}
-                </select>
-              </span>
-            </label>
+            <div className="map-limit-control">
+              <Select
+                label="Neighborhood"
+                value={neighborhoodId}
+                onChange={(event) => setNeighborhoodId(event.target.value)}
+              >
+                <option value="">All neighborhoods</option>
+                {neighborhoods.map((neighborhood) => (
+                  <option key={neighborhood} value={neighborhood}>
+                    {neighborhood}
+                  </option>
+                ))}
+              </Select>
+            </div>
           </div>
           <div className="classification-filters">
             <fieldset>
@@ -142,18 +147,14 @@ export function Directory({ data }: { data: PublicHomeData }) {
                   ["bakery", "Bakery"],
                 ] as const
               ).map(([value, label]) => (
-                <label key={value}>
-                  <input
-                    type="checkbox"
-                    checked={shopTypes.includes(value)}
-                    onChange={() =>
-                      setShopTypes((selected) =>
-                        toggleSelection(selected, value),
-                      )
-                    }
-                  />
-                  {label}
-                </label>
+                <Checkbox
+                  key={value}
+                  label={label}
+                  checked={shopTypes.includes(value)}
+                  onChange={() =>
+                    setShopTypes((selected) => toggleSelection(selected, value))
+                  }
+                />
               ))}
             </fieldset>
             <fieldset>
@@ -164,30 +165,25 @@ export function Directory({ data }: { data: PublicHomeData }) {
                   ["mobile", "Mobile"],
                 ] as const
               ).map(([value, label]) => (
-                <label key={value}>
-                  <input
-                    type="checkbox"
-                    checked={locationFormats.includes(value)}
-                    onChange={() =>
-                      setLocationFormats((selected) =>
-                        toggleSelection(selected, value),
-                      )
-                    }
-                  />
-                  {label}
-                </label>
+                <Checkbox
+                  key={value}
+                  label={label}
+                  checked={locationFormats.includes(value)}
+                  onChange={() =>
+                    setLocationFormats((selected) =>
+                      toggleSelection(selected, value),
+                    )
+                  }
+                />
               ))}
             </fieldset>
           </div>
-          <label>
-            <input
-              type="checkbox"
-              checked={limitToMap}
-              onChange={(event) => setLimitToMap(event.target.checked)}
-            />{" "}
-            Limit results to the visible map area
-          </label>
-        </section>
+          <Checkbox
+            label="Limit results to the visible map area"
+            checked={limitToMap}
+            onChange={(event) => setLimitToMap(event.target.checked)}
+          />
+        </FilterGroup>
 
         <div className="mobile-view-toggle">
           <button

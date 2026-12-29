@@ -7,6 +7,7 @@ import {
 } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import "../styles.css";
+import "@clt-coffee/ui/styles.css";
 
 export const Route = createRootRoute({
   head: () => ({

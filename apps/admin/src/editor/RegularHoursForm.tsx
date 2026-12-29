@@ -1,5 +1,7 @@
-import type { DayHours, RegularHours } from "../domain/hours";
+import { Checkbox } from "@clt-coffee/ui/checkbox";
+import { Message } from "@clt-coffee/ui/message";
 import { useId, useRef, useState } from "react";
+import type { DayHours, RegularHours } from "../domain/hours";
 
 const days = [
   "monday",
@@ -256,9 +258,8 @@ export function RegularHoursForm({
                   </td>
                   <td className="hours-day__closed">
                     {index === 0 && (
-                      <input
+                      <Checkbox
                         aria-label={`${label} closed`}
-                        type="checkbox"
                         checked={closed}
                         onChange={(event) => {
                           if (event.target.checked) {
@@ -306,9 +307,9 @@ export function RegularHoursForm({
         </button>
       )}
       {error !== undefined && (
-        <p id={errorId} role="alert">
+        <Message id={errorId} role="alert" tone="error">
           {error}
-        </p>
+        </Message>
       )}
     </fieldset>
   );

@@ -26,11 +26,17 @@ Use `pnpm dev:public` (port 3000) or `pnpm dev:admin` (port 3001) locally.
 
 Biome checks source/configuration, not Markdown, generated route trees, or the
 lockfile. Commit generated `routeTree.gen.ts` updates from Start dev/build,
-but do not edit them manually. Vitest covers all application source including
-unimported files, excluding only generated trees/declarations, with a combined
-90% branch threshold. Test files live outside `src`; tests use memory routers
-and isolated jsdom setup, with no service credentials. Keep app TypeScript
-projects separate because each registers its own router types.
+but do not edit them manually. Vitest covers application and package source,
+including unimported files, with a combined 90% branch threshold. Generated
+trees, declarations, tests, and stories are excluded from coverage.
+Application tests live outside `src` and cover integration and workflows.
+In `packages/ui/src`, put each component in its own lowercase, kebab-case
+directory, with colocated `<name>.component.tsx`, `<name>.test.tsx`, and
+`<name>.stories.tsx` files; related additional tests live in the same directory.
+Export each component through a package subpath and keep its tests there rather
+than duplicating component coverage in application tests. Tests use memory
+routers and isolated jsdom setup, with no service credentials. Keep app
+TypeScript projects separate because each registers its own router types.
 
 Only the public homepage is prerendered, into `apps/public/dist/client`.
 The admin shell exposes no private operations and is not an implemented

@@ -1,3 +1,4 @@
+import { linkClassName } from "@clt-coffee/ui/link";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { formatLocation } from "../../discovery";
 import { fallbackImage } from "../../fallback-image";
@@ -22,7 +23,9 @@ export function ShopDetailContent({ data }: { data: PublicDetailData }) {
     return (
       <main>
         <p>
-          <Link to="/">Back to coffee shops</Link>
+          <Link to="/" className={linkClassName}>
+            Back to coffee shops
+          </Link>
         </p>
         <h1>
           {data.error === "not-found"
@@ -42,7 +45,9 @@ export function ShopDetailContent({ data }: { data: PublicDetailData }) {
   return (
     <main>
       <p>
-        <Link to="/">Back to coffee shops</Link>
+        <Link to="/" className={linkClassName}>
+          Back to coffee shops
+        </Link>
       </p>
       <h1>{shopName(data.shop.details)}</h1>
       {typeof data.shop.details.description === "string" ? (

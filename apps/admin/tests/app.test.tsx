@@ -77,14 +77,14 @@ describe("admin sign-in", () => {
   });
 
   it.each([
-    [200, /admin access is approved/i],
-    [401, /sign in again/i],
-    [403, /not approved for private admin access/i],
-    [503, /permissions could not be verified/i],
-    [500, /access check failed/i],
+    [200, /admin access is approved/i, "success"],
+    [401, /sign in again/i, "error"],
+    [403, /not approved for private admin access/i, "error"],
+    [503, /permissions could not be verified/i, "error"],
+    [500, /access check failed/i, "error"],
   ])(
     "shows an explicit result for access-check HTTP %s",
-    async (status, text) => {
+    async (status, text, tone) => {
       session.signedIn = true;
       const fetch = vi
         .spyOn(globalThis, "fetch")
@@ -101,6 +101,9 @@ describe("admin sign-in", () => {
       expect(
         await screen.findByRole("status", { name: "Access check" }),
       ).toHaveTextContent(text);
+      expect(screen.getByRole("status", { name: "Access check" })).toHaveClass(
+        `ui-message--${tone}`,
+      );
       expect(fetch).toHaveBeenCalledWith("/api/admin/access", {
         cache: "no-store",
         credentials: "same-origin",

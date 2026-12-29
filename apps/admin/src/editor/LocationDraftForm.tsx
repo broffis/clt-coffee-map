@@ -1,3 +1,5 @@
+import { Message } from "@clt-coffee/ui/message";
+import { Select } from "@clt-coffee/ui/select";
 import { useForm, useStore } from "@tanstack/react-form";
 import { useEffect, useId, useState } from "react";
 import type { DayHours, RegularHours } from "../domain/hours";
@@ -235,11 +237,13 @@ export function LocationDraftForm({
           };
           return (
             <div>
-              <label htmlFor={shared.id}>{label}</label>
-              {REQUIRED.includes(name) && <span aria-hidden="true"> *</span>}
               {control === "select" ? (
-                <select
+                <Select
                   {...shared}
+                  label={label}
+                  aria-describedby={undefined}
+                  error={error}
+                  errorRole="alert"
                   onChange={(event) => change(event.target.value)}
                 >
                   {options.map((option) => (
@@ -251,27 +255,35 @@ export function LocationDraftForm({
                       {option.label}
                     </option>
                   ))}
-                </select>
+                </Select>
               ) : (
-                <input
-                  {...shared}
-                  type={
-                    name === "website" || name === "hoursInfoUrl"
-                      ? "url"
-                      : "text"
-                  }
-                  inputMode={
-                    name === "latitude" || name === "longitude"
-                      ? "decimal"
-                      : undefined
-                  }
-                  onChange={(event) => change(event.target.value)}
-                />
-              )}
-              {error !== undefined && (
-                <p id={errorId} role="alert">
-                  {error}
-                </p>
+                <>
+                  <label htmlFor={shared.id}>{label}</label>
+                  {REQUIRED.includes(name) && (
+                    <span className="ui-required-marker" aria-hidden="true">
+                      *
+                    </span>
+                  )}
+                  <input
+                    {...shared}
+                    type={
+                      name === "website" || name === "hoursInfoUrl"
+                        ? "url"
+                        : "text"
+                    }
+                    inputMode={
+                      name === "latitude" || name === "longitude"
+                        ? "decimal"
+                        : undefined
+                    }
+                    onChange={(event) => change(event.target.value)}
+                  />
+                  {error !== undefined && (
+                    <Message id={errorId} role="alert" tone="error">
+                      {error}
+                    </Message>
+                  )}
+                </>
               )}
             </div>
           );
@@ -313,10 +325,10 @@ export function LocationDraftForm({
           { value: "mobile", label: "Mobile" },
         ])}
         {geography === null && (
-          <p role="alert">
+          <Message role="alert" tone="error">
             City configuration is unavailable. Configure
             IMPORT_ALLOWED_GEOGRAPHY before changing a city.
-          </p>
+          </Message>
         )}
         {field("regionId", "Region", "select", [
           { value: "", label: "Select a region" },
@@ -441,9 +453,13 @@ export function LocationDraftForm({
             }
           </form.Subscribe>
           {errors.mobileSpot !== undefined && (
-            <p id={`${prefix}-mobile-spot-error`} role="alert">
+            <Message
+              id={`${prefix}-mobile-spot-error`}
+              role="alert"
+              tone="error"
+            >
               {errors.mobileSpot}
-            </p>
+            </Message>
           )}
         </fieldset>
         {field("website", "Location website")}
@@ -461,13 +477,21 @@ export function LocationDraftForm({
           )}
         </form.Field>
       </fieldset>
-      {errors.form !== undefined && <p role="alert">{errors.form}</p>}
+      {errors.form !== undefined && (
+        <Message role="alert" tone="error">
+          {errors.form}
+        </Message>
+      )}
       {formId === undefined && (
         <button type="submit" disabled={submitting}>
           {submitting ? "Saving..." : "Save location"}
         </button>
       )}
-      {saved && <p role="status">Location saved.</p>}
+      {saved && (
+        <Message role="status" tone="success">
+          Location saved.
+        </Message>
+      )}
     </form>
   );
 }

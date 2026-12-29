@@ -4,9 +4,10 @@ import {
   Outlet,
   Scripts,
 } from "@tanstack/react-router";
-import { DataAttribution } from "../data-attribution";
 import type { ReactNode } from "react";
+import { DataAttribution } from "../data-attribution";
 import "../styles.css";
+import "@clt-coffee/ui/styles.css";
 
 export const Route = createRootRoute({
   head: () => ({

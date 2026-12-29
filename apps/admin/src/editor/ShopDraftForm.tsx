@@ -1,3 +1,6 @@
+import { Message } from "@clt-coffee/ui/message";
+import { Select } from "@clt-coffee/ui/select";
+import { TextInput } from "@clt-coffee/ui/text-input";
 import { useForm, useStore } from "@tanstack/react-form";
 import { useEffect, useId, useRef, useState } from "react";
 import type { SaveOutcome } from "./draft-request";
@@ -144,6 +147,9 @@ export function ShopDraftForm({
                 <label htmlFor={`${prefix}-photo-${photo.id}`}>
                   {`Alternative text for photo ${index + 1}`}
                 </label>
+                <span className="ui-required-marker" aria-hidden="true">
+                  *
+                </span>
                 <input
                   id={`${prefix}-photo-${photo.id}`}
                   type="text"
@@ -200,9 +206,13 @@ export function ShopDraftForm({
                     ))}
                   </select>
                   {errors.logoPhotoId && (
-                    <p id={`${prefix}-logo-error`} role="alert">
+                    <Message
+                      id={`${prefix}-logo-error`}
+                      role="alert"
+                      tone="error"
+                    >
                       {errors.logoPhotoId}
-                    </p>
+                    </Message>
                   )}
                 </div>
               )}
@@ -232,8 +242,16 @@ export function ShopDraftForm({
                 input.value = "";
               }}
             />
-            {uploadError !== null && <p role="alert">{uploadError}</p>}
-            {errors.photos !== undefined && <p role="alert">{errors.photos}</p>}
+            {uploadError !== null && (
+              <Message role="alert" tone="error">
+                {uploadError}
+              </Message>
+            )}
+            {errors.photos !== undefined && (
+              <Message role="alert" tone="error">
+                {errors.photos}
+              </Message>
+            )}
           </fieldset>
         )}
       </form.Field>
@@ -241,32 +259,25 @@ export function ShopDraftForm({
   }
 
   function field(name: FieldName, label: string, type = "text") {
-    const errorId = `${prefix}-${name}-error`;
     const error = errors[name];
     return (
       <form.Field name={name}>
         {(api) => (
           <div>
-            <label htmlFor={`${prefix}-${name}`}>{label}</label>
-            {name === "name" && <span aria-hidden="true"> *</span>}
-            <input
+            <TextInput
               id={`${prefix}-${name}`}
+              label={label}
               name={name}
               type={type}
               value={api.state.value}
               aria-required={name === "name" ? true : undefined}
-              aria-invalid={error === undefined ? undefined : true}
-              aria-describedby={error === undefined ? undefined : errorId}
+              error={error}
+              errorRole="alert"
               onChange={(event) => {
                 setSaved(false);
                 api.handleChange(event.target.value);
               }}
             />
-            {error !== undefined && (
-              <p id={errorId} role="alert">
-                {error}
-              </p>
-            )}
           </div>
         )}
       </form.Field>
@@ -290,15 +301,13 @@ export function ShopDraftForm({
         <form.Field name="type">
           {(api) => (
             <div>
-              <label htmlFor={`${prefix}-type`}>Shop type</label>
-              <select
+              <Select
                 id={`${prefix}-type`}
+                label="Shop type"
                 name="type"
                 value={api.state.value ?? ""}
-                aria-invalid={errors.type === undefined ? undefined : true}
-                aria-describedby={
-                  errors.type === undefined ? undefined : `${prefix}-type-error`
-                }
+                error={errors.type}
+                errorRole="alert"
                 onChange={(event) => {
                   setSaved(false);
                   api.handleChange(event.target.value || undefined);
@@ -310,25 +319,28 @@ export function ShopDraftForm({
                 <option value="roaster">Roaster</option>
                 <option value="cafe">Cafe</option>
                 <option value="bakery">Bakery</option>
-              </select>
-              {errors.type !== undefined && (
-                <p id={`${prefix}-type-error`} role="alert">
-                  {errors.type}
-                </p>
-              )}
+              </Select>
             </div>
           )}
         </form.Field>
         {field("website", "Website", "url")}
         {uploadPhoto !== undefined && photos()}
       </fieldset>
-      {errors.form !== undefined && <p role="alert">{errors.form}</p>}
+      {errors.form !== undefined && (
+        <Message role="alert" tone="error">
+          {errors.form}
+        </Message>
+      )}
       {formId === undefined && (
         <button type="submit" disabled={submitting}>
           {submitting ? "Saving..." : "Save draft"}
         </button>
       )}
-      {saved && <p role="status">Draft saved.</p>}
+      {saved && (
+        <Message role="status" tone="success">
+          Draft saved.
+        </Message>
+      )}
     </form>
   );
 }

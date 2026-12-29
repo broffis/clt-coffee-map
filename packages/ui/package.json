@@ -1,0 +1,23 @@
+{
+  "name": "@clt-coffee/ui",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./button": "./src/button/button.component.tsx",
+    "./checkbox": "./src/checkbox/checkbox.component.tsx",
+    "./dialog": "./src/dialog/dialog.component.tsx",
+    "./filter-group": "./src/filter-group/filter-group.component.tsx",
+    "./link": "./src/link/link.component.tsx",
+    "./message": "./src/message/message.component.tsx",
+    "./select": "./src/select/select.component.tsx",
+    "./text-input": "./src/text-input/text-input.component.tsx",
+    "./textarea": "./src/textarea/textarea.component.tsx",
+    "./styles.css": "./src/styles.css"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "peerDependencies": {
+    "react": "19.3.1"
+  }
+}
