@@ -50,9 +50,18 @@ button:hover:not(:disabled) {
   transform: translateY(-1px);
 }
 
-button:disabled {
+button:disabled,
+input:disabled,
+select:disabled,
+textarea:disabled,
+:is(.shop-draft-form, .location-draft-form)
+  input:not([type="file"]):not(.ui-text-input):disabled,
+:is(.shop-draft-form, .location-draft-form, .editor-filters)
+  select:not(.ui-select):disabled,
+.confirmation-controls input:disabled {
+  background-color: #e5e5e5;
   cursor: not-allowed;
-  opacity: 0.58;
+  opacity: 0.25;
 }
 
 main {
@@ -84,10 +93,6 @@ main {
   align-items: end;
   gap: 0.75rem;
   margin: 1.25rem 0;
-  padding: 1rem;
-  border: 1px solid #ddd5c7;
-  border-radius: 0.65rem;
-  background: #fff;
 }
 
 .editor-filters legend,
@@ -314,42 +319,6 @@ main {
   padding-left: 1.25rem;
 }
 
-.admin-modal {
-  box-sizing: border-box;
-  width: min(36rem, calc(100% - 2rem));
-  max-height: calc(100% - 2rem);
-  padding: 1.25rem;
-  border: 1px solid #ddd5c7;
-  border-radius: 0.9rem;
-  color: #1f2933;
-  background: #fff;
-  box-shadow: 0 16px 48px rgb(31 41 51 / 25%);
-}
-
-.admin-modal::backdrop {
-  background: rgb(31 41 51 / 60%);
-}
-
-.admin-modal__header,
-.admin-modal__actions {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-}
-
-.admin-modal__header h2 {
-  margin: 0;
-}
-
-.admin-modal__content {
-  margin: 1.25rem 0;
-}
-
-.admin-modal__actions {
-  justify-content: flex-end;
-}
-
 :is(.shop-draft-form, .location-draft-form) > fieldset {
   display: grid;
   gap: 1rem;
@@ -365,9 +334,11 @@ main {
   font-weight: 600;
 }
 
-:is(.shop-draft-form, .location-draft-form) input:not([type="file"]),
+:is(.shop-draft-form, .location-draft-form)
+  input:not([type="file"]):not(.ui-text-input),
 .confirmation-controls input,
-:is(.shop-draft-form, .location-draft-form, .editor-filters) select {
+:is(.shop-draft-form, .location-draft-form, .editor-filters)
+  select:not(.ui-select) {
   display: block;
   box-sizing: border-box;
   width: 100%;
@@ -383,7 +354,8 @@ main {
   min-width: 0;
 }
 
-:is(.shop-draft-form, .location-draft-form, .editor-filters) select {
+:is(.shop-draft-form, .location-draft-form, .editor-filters)
+  select:not(.ui-select) {
   appearance: none;
   padding-right: 2rem;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%232f3a44' stroke-width='2'%3E%3Cpath d='m3 6 5 5 5-5'/%3E%3C/svg%3E");
@@ -409,10 +381,6 @@ main {
 
 .shop-draft-form fieldset fieldset > div {
   margin-bottom: 1rem;
-}
-
-:is(.shop-draft-form, .location-draft-form) [role="alert"] {
-  color: #a32020;
 }
 
 .hours-table {
@@ -463,8 +431,8 @@ main {
 
 @media (max-width: 40rem) {
   .admin-modal:has(.location-draft-form) {
-    width: calc(100% - 1rem);
-    padding: 0.65rem;
+    --ui-dialog-width: calc(100% - 1rem);
+    --ui-dialog-padding: 0.65rem;
   }
 
   .hours-table {

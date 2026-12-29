@@ -617,6 +617,7 @@ describe("EditorWorkspace", () => {
     expect(await screen.findByRole("status")).toHaveTextContent(
       "Location published.",
     );
+    expect(screen.getByRole("status")).toHaveClass("ui-message--success");
   });
 
   it("refreshes publication status after a saved change with a public update failure", async () => {
@@ -730,6 +731,7 @@ describe("EditorWorkspace", () => {
     expect(await screen.findByRole("status")).toHaveTextContent(
       "Saved, but public update failed.",
     );
+    expect(screen.getByRole("status")).toHaveClass("ui-message--error");
     expect(load).toHaveBeenCalledTimes(2);
   });
 

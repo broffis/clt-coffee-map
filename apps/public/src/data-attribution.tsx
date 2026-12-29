@@ -1,4 +1,4 @@
-import { Link } from "@clt-coffee/ui";
+import { Link } from "@clt-coffee/ui/link";
 
 export function DataAttribution() {
   return (

@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { createRef } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
-import { Link } from "../src";
+import { Link } from "./link.component";
 
 describe("shared Link", () => {
   it("renders a real anchor with native attributes and shared styling", () => {

@@ -1,4 +1,7 @@
-import { Button, Link } from "@clt-coffee/ui";
+import { Button } from "@clt-coffee/ui/button";
+import { FilterGroup } from "@clt-coffee/ui/filter-group";
+import { Link } from "@clt-coffee/ui/link";
+import { Message } from "@clt-coffee/ui/message";
 import { useCallback, useEffect, useId, useState } from "react";
 import { Modal } from "../components/Modal";
 import type { RegularHours } from "../domain/hours";
@@ -180,11 +183,13 @@ export function EditorWorkspace({
     readonly id: string;
     readonly busy: boolean;
     readonly message?: string;
+    readonly ok?: boolean;
   } | null>(null);
   const [shopPublicationState, setShopPublicationState] = useState<{
     readonly id: string;
     readonly busy: boolean;
     readonly message?: string;
+    readonly ok?: boolean;
   } | null>(null);
   const [candidateState, setCandidateState] = useState<
     | { readonly status: "unavailable"; readonly message: string }
@@ -322,6 +327,7 @@ export function EditorWorkspace({
     setPublicationState({
       id: locationId,
       busy: false,
+      ok: outcome.ok,
       message: outcome.ok
         ? action === "publish-location"
           ? "Location published."
@@ -344,6 +350,7 @@ export function EditorWorkspace({
     setShopPublicationState({
       id: shopId,
       busy: false,
+      ok: outcome.ok,
       message: outcome.ok ? "Shop details republished." : outcome.message,
     });
   }
@@ -359,6 +366,7 @@ export function EditorWorkspace({
     setShopPublicationState({
       id: shopId,
       busy: false,
+      ok: outcome.ok,
       message: outcome.ok ? "Photo delivery completed." : outcome.message,
     });
   }
@@ -369,7 +377,9 @@ export function EditorWorkspace({
   if (state.status === "failed") {
     return (
       <div>
-        <p role="alert">{state.message}</p>
+        <Message role="alert" tone="error">
+          {state.message}
+        </Message>
         <button
           type="button"
           onClick={() => {
@@ -552,7 +562,11 @@ export function EditorWorkspace({
           New location
         </button>
       </div>
-      {locationSaveMessage !== "" && <p role="status">{locationSaveMessage}</p>}
+      {locationSaveMessage !== "" && (
+        <Message role="status" tone="success">
+          {locationSaveMessage}
+        </Message>
+      )}
       {bulkPublication !== undefined && (
         <BulkPublication request={bulkPublication} refresh={refresh} />
       )}
@@ -619,12 +633,17 @@ export function EditorWorkspace({
         </div>
       )}
       {verificationMessage !== null && (
-        <p role={verificationMessage.ok ? "status" : "alert"}>
+        <Message
+          role={verificationMessage.ok ? "status" : "alert"}
+          tone={verificationMessage.ok ? "success" : "error"}
+        >
           {verificationMessage.text}
-        </p>
+        </Message>
       )}
       {candidateState?.status === "unavailable" && (
-        <p role="alert">{candidateState.message}</p>
+        <Message role="alert" tone="error">
+          {candidateState.message}
+        </Message>
       )}
       {candidateState?.status === "ready" &&
         candidateState.candidates.length > 0 && (
@@ -711,7 +730,7 @@ export function EditorWorkspace({
           </section>
         )}
       {shops.length > 0 && (
-        <fieldset className="editor-filters">
+        <FilterGroup as="fieldset" className="editor-filters">
           <legend>Filter shops and locations</legend>
           <label>
             Shop status
@@ -775,10 +794,21 @@ export function EditorWorkspace({
           >
             Clear filters
           </Button>
-        </fieldset>
+        </FilterGroup>
       )}
-      {locationMessageHidden && <p role="status">{publicationState.message}</p>}
-      {shopMessageHidden && <p role="status">{shopPublicationState.message}</p>}
+      {locationMessageHidden && (
+        <Message role="status" tone={publicationState.ok ? "success" : "error"}>
+          {publicationState.message}
+        </Message>
+      )}
+      {shopMessageHidden && (
+        <Message
+          role="status"
+          tone={shopPublicationState.ok ? "success" : "error"}
+        >
+          {shopPublicationState.message}
+        </Message>
+      )}
       <p>
         Shop visibility reflects saved snapshots; public updates may be pending.
       </p>
@@ -866,7 +896,12 @@ export function EditorWorkspace({
                       </button>
                       {shopPublicationState?.id === shop.id &&
                         shopPublicationState.message !== undefined && (
-                          <p role="status">{shopPublicationState.message}</p>
+                          <Message
+                            role="status"
+                            tone={shopPublicationState.ok ? "success" : "error"}
+                          >
+                            {shopPublicationState.message}
+                          </Message>
                         )}
                     </>
                   )}
@@ -990,7 +1025,12 @@ export function EditorWorkspace({
                         </details>
                         {publicationState?.id === location.id &&
                           publicationState.message !== undefined && (
-                            <p role="status">{publicationState.message}</p>
+                            <Message
+                              role="status"
+                              tone={publicationState.ok ? "success" : "error"}
+                            >
+                              {publicationState.message}
+                            </Message>
                           )}
                       </article>
                     </li>

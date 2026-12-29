@@ -4,6 +4,6 @@
     "vitest.config.ts",
     "tests/**/*.ts",
     ".storybook/**/*.ts",
-    "packages/ui/stories/**/*.tsx"
+    "packages/ui/src/**/*.stories.tsx"
   ]
 }

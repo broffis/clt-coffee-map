@@ -49,7 +49,9 @@ describe("private suggestion inbox", () => {
     fireEvent.click(screen.getByRole("button", { name: /load inbox/i }));
     await screen.findByText("Cafe One");
     fireEvent.click(screen.getByRole("button", { name: /mark reviewed/i }));
-    expect(await screen.findByText(/action saved/i)).toBeVisible();
+    expect(await screen.findByText(/action saved/i)).toHaveClass(
+      "ui-message--success",
+    );
     expect(action).toHaveBeenCalledWith({ id: "s1", action: "review" });
     expect(load).toHaveBeenCalledTimes(2);
     fireEvent.click(screen.getByRole("button", { name: /^retain$/i }));
@@ -77,7 +79,9 @@ describe("private suggestion inbox", () => {
     fireEvent.click(
       within(article).getByRole("button", { name: /confirm delete/i }),
     );
-    expect(await screen.findByText("Delete failed.")).toBeVisible();
+    expect(await screen.findByText("Delete failed.")).toHaveClass(
+      "ui-message--error",
+    );
     expect(action).toHaveBeenCalledWith({ id: "s1", action: "delete" });
     expect(screen.getByText("Cafe One")).toBeVisible();
     await waitFor(() =>

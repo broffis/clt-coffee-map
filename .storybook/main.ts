@@ -2,7 +2,7 @@ import type { StorybookConfig } from "@storybook/tanstack-react";
 
 const config: StorybookConfig = {
   stories: [
-    "../packages/ui/stories/**/*.stories.tsx",
+    "../packages/ui/src/**/*.stories.tsx",
     "../apps/public/stories/**/*.stories.tsx",
     "../apps/admin/stories/**/*.stories.tsx",
   ],

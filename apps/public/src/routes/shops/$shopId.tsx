@@ -1,4 +1,4 @@
-import { linkClassName } from "@clt-coffee/ui";
+import { linkClassName } from "@clt-coffee/ui/link";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { formatLocation } from "../../discovery";
 import { fallbackImage } from "../../fallback-image";

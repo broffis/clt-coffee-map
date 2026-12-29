@@ -3,13 +3,13 @@ import {
   createRootRoute,
   createRoute,
   createRouter,
-  Link as RouterLink,
   Outlet,
+  Link as RouterLink,
   RouterProvider,
 } from "@tanstack/react-router";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import { linkClassName } from "../src";
+import { linkClassName } from "./link.component";
 
 describe("shared router link styling", () => {
   it("preserves TanStack navigation and modified-click behavior", async () => {

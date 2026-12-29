@@ -1,3 +1,4 @@
+import { Message } from "@clt-coffee/ui/message";
 import { useState } from "react";
 
 export type ImportOutcome =
@@ -50,12 +51,16 @@ export function ReviewedImport({
         {busy ? "Importing..." : "Import unpublished drafts"}
       </button>
       {result?.ok && (
-        <p role="status">
+        <Message role="status" tone="success">
           Imported {result.shops} shops and {result.locations} locations as
           unpublished drafts.
-        </p>
+        </Message>
       )}
-      {result !== null && !result.ok && <p role="alert">{result.message}</p>}
+      {result !== null && !result.ok && (
+        <Message role="alert" tone="error">
+          {result.message}
+        </Message>
+      )}
     </section>
   );
 }

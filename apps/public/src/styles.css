@@ -62,9 +62,9 @@ textarea {
 }
 
 button,
-select,
-input:not([type="checkbox"]),
-textarea {
+select:not(.ui-select),
+input:not([type="checkbox"]):not(.ui-text-input),
+textarea:not(.ui-textarea) {
   border: var(--border-default);
   border-radius: var(--radius-control);
   padding: 0.65rem var(--space-3);
@@ -74,6 +74,18 @@ textarea {
 
 button {
   cursor: pointer;
+}
+
+button:disabled,
+input:disabled,
+select:disabled,
+textarea:disabled,
+input:not([type="checkbox"]):not(.ui-text-input):disabled,
+select:not(.ui-select):disabled,
+textarea:not(.ui-textarea):disabled {
+  background-color: #e5e5e5;
+  cursor: not-allowed;
+  opacity: 0.25;
 }
 
 input[type="checkbox"] {
@@ -169,7 +181,6 @@ input[type="checkbox"] {
   left: -10000px;
 }
 
-.filter-panel,
 .discovery-list,
 .discovery-map-panel {
   background: var(--color-surface);
@@ -180,8 +191,12 @@ input[type="checkbox"] {
 }
 
 .filter-panel {
+  --ui-filter-group-padding: var(--space-6);
+  --ui-filter-group-border: var(--border-default);
+  --ui-filter-group-radius: var(--radius-panel);
+  --ui-filter-group-background: var(--color-surface);
+  box-shadow: var(--shadow-panel);
   margin-bottom: var(--space-6);
-  padding: var(--space-6);
 }
 
 .filter-heading h2,
@@ -239,40 +254,10 @@ input[type="checkbox"] {
   gap: var(--space-2);
 }
 
-.select-control {
-  display: block;
-  position: relative;
-}
-
-.select-control select {
-  appearance: none;
-  padding-right: var(--space-12);
-}
-
-.select-control::after {
-  border-bottom: 2px solid var(--color-muted);
-  border-right: 2px solid var(--color-muted);
-  content: "";
-  height: 0.45rem;
-  pointer-events: none;
-  position: absolute;
-  right: var(--space-4);
-  top: 50%;
-  transform: translateY(-70%) rotate(45deg);
-  width: 0.45rem;
-}
-
-@media (forced-colors: active) {
-  .select-control::after {
-    border-color: CanvasText;
-  }
-}
-
-.map-limit-control {
-  align-items: center;
-  display: inline-flex;
+.directory-toolbar .map-limit-control {
+  display: grid;
   gap: var(--space-2);
-  font-size: var(--font-size-small);
+  min-width: 0;
 }
 
 .discovery-layout {
@@ -397,7 +382,10 @@ input[type="checkbox"] {
     padding: var(--space-8) 0 var(--space-6);
   }
 
-  .filter-panel,
+  .filter-panel {
+    --ui-filter-group-padding: var(--space-4);
+  }
+
   .discovery-list {
     padding: var(--space-4);
   }

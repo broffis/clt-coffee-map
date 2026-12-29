@@ -1,4 +1,5 @@
 import type { SuggestionRecord } from "@clt-coffee/suggestions";
+import { Message } from "@clt-coffee/ui/message";
 import { useEffect, useRef, useState } from "react";
 import type {
   SuggestionAction,
@@ -19,7 +20,7 @@ export function SuggestionInbox({
     null,
   );
   const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState("");
+  const [message, setMessage] = useState({ text: "", ok: false });
   const [confirmId, setConfirmId] = useState<string | null>(null);
   const loadButton = useRef<HTMLButtonElement>(null);
   const confirmButton = useRef<HTMLButtonElement>(null);
@@ -41,18 +42,21 @@ export function SuggestionInbox({
 
   async function refresh() {
     setBusy(true);
-    setMessage("");
+    setMessage({ text: "", ok: false });
     try {
       const result = await load();
       if (result.ok) {
         setRecords(result.suggestions);
       } else {
         setRecords(null);
-        setMessage(result.message);
+        setMessage({ text: result.message, ok: false });
       }
     } catch {
       setRecords(null);
-      setMessage("The inbox could not be loaded. Try again.");
+      setMessage({
+        text: "The inbox could not be loaded. Try again.",
+        ok: false,
+      });
     } finally {
       setBusy(false);
     }
@@ -60,29 +64,31 @@ export function SuggestionInbox({
 
   async function perform(input: SuggestionAction) {
     setBusy(true);
-    setMessage("");
+    setMessage({ text: "", ok: false });
     try {
       const result = await action(input);
       setConfirmId(null);
       if (!result.ok) {
-        setMessage(result.message);
+        setMessage({ text: result.message, ok: false });
         return;
       }
       const refreshed = await load();
       if (refreshed.ok) {
         setRecords(refreshed.suggestions);
-        setMessage("Action saved.");
+        setMessage({ text: "Action saved.", ok: true });
       } else {
         setRecords(null);
-        setMessage(
-          `Action saved, but the inbox could not be refreshed. ${refreshed.message}`,
-        );
+        setMessage({
+          text: `Action saved, but the inbox could not be refreshed. ${refreshed.message}`,
+          ok: false,
+        });
       }
     } catch {
       setRecords(null);
-      setMessage(
-        "The action or inbox refresh could not be confirmed. Reload the inbox.",
-      );
+      setMessage({
+        text: "The action or inbox refresh could not be confirmed. Reload the inbox.",
+        ok: false,
+      });
     } finally {
       setBusy(false);
     }
@@ -100,7 +106,9 @@ export function SuggestionInbox({
       <button ref={loadButton} type="button" onClick={refresh} disabled={busy}>
         {busy ? "Working..." : "Load inbox"}
       </button>
-      <p role="status">{message}</p>
+      <Message role="status" tone={message.ok ? "success" : "error"}>
+        {message.text}
+      </Message>
       {records?.length === 0 && <p>No suggestions in the inbox.</p>}
       {records?.map((record) => (
         <article key={record.id}>

@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/tanstack-react";
 import { fn } from "storybook/test";
-import { Button } from "../src";
+import { Button } from "./button.component";
 
 const meta = {
   component: Button,

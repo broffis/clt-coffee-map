@@ -1,4 +1,5 @@
 import { Show, SignInButton, UserButton } from "@clerk/tanstack-react-start";
+import { Message } from "@clt-coffee/ui/message";
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { requestBulkPublication } from "../editor/bulk-publication-client";
@@ -83,9 +84,13 @@ export function Home() {
           {checking ? "Checking access..." : "Check admin access"}
         </button>
         {message !== null && (
-          <p role="status" aria-label="Access check">
+          <Message
+            role="status"
+            aria-label="Access check"
+            tone={message === "Admin access is approved." ? "success" : "error"}
+          >
             {message}
-          </p>
+          </Message>
         )}
         <SuggestionInbox
           load={loadSuggestionsRequest}

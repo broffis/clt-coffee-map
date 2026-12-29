@@ -64,7 +64,7 @@ development tooling, not dependencies of the production component runtime.
 | --- | --- | --- |
 | Button | Public directory list/map toggle and suggestion submission; admin editor, forms, and inbox | First shared component. Preserve native button semantics, `type`, form association, disabled state, and attributes such as `aria-pressed`. Styling variants must not change behavior. |
 | Link | Public shop-detail navigation and attribution links; admin shop and location websites | Include a shared link component in the initial rollout. Support native links and app-owned router navigation without tying the package to a router; preserve real destinations, semantics and interaction behavior. |
-| Text input and textarea | Public suggestion form and search; admin shop and location forms | Start with labeled text input and textarea, including optional help and error text. Support controlled and uncontrolled values, refs and native attributes. Keep validation and focus decisions in the caller. |
+| Text input and textarea | Public suggestion form and search; admin shop and location forms use text inputs | Start with labeled text input and textarea, including optional help and error text. Support controlled and uncontrolled values, refs and native attributes. Keep validation and focus decisions in the caller. |
 | Select | Public neighborhood filter; admin shop type and location fields | Add alongside the other form controls when the common API is proven. Preserve native options, labels and disabled options; converge on shared decoration. |
 | Checkbox | Public discovery filters; admin location/hours controls | Include as a form-control candidate after the basic fields. Preserve native checked/disabled behavior, label association and fieldset/legend grouping. |
 | Filter group | Public discovery search, neighborhood, classification and map-area controls; admin shop and location filters | Include a shared, composable filter component in the initial rollout. Allow different labels, controls, grouping and optional actions; keep state, options, filtering and reset behavior in each app. |
@@ -84,20 +84,83 @@ behavior app-owned.
 relevant automated and manual browser checks have been completed.
 `Implemented` means the representative call sites in the initial rollout have
 been migrated; it does not mean every existing instance has been replaced.
-Status and error messages remain an evaluation candidate, not a commitment to
-create a component.
 
 | Component | Created | Tested | Story added | Accessibility testing | Implemented |
 | --- | --- | --- | --- | --- | --- |
 | Button | [x] | [x] | [x] | [ ] | [x] |
 | Link | [x] | [x] | [x] | [ ] | [x] |
-| Text input | [ ] | [ ] | [ ] | [ ] | [ ] |
-| Textarea | [ ] | [ ] | [ ] | [ ] | [ ] |
-| Select | [ ] | [ ] | [ ] | [ ] | [ ] |
-| Checkbox | [ ] | [ ] | [ ] | [ ] | [ ] |
-| Filter group | [ ] | [ ] | [ ] | [ ] | [ ] |
-| Dialog | [ ] | [ ] | [ ] | [ ] | [ ] |
-| Status and error messages (evaluate) | [ ] | [ ] | [ ] | [ ] | [ ] |
+| Text input | [x] | [x] | [x] | [ ] | [x] |
+| Textarea | [x] | [x] | [x] | [ ] | [x] |
+| Select | [x] | [x] | [x] | [ ] | [x] |
+| Checkbox | [x] | [x] | [x] | [ ] | [x] |
+| Filter group | [x] | [x] | [x] | [ ] | [x] |
+| Dialog | [x] | [x] | [x] | [ ] | [x] |
+| Status and error messages | [x] | [x] | [x] | [ ] | [x] |
+
+Button and Link, 2026-12-29: Chrome 159 and axe-core 4.14.1 checks found
+no violations in five Storybook states at 320px and 1280px. Simulated
+keyboard activation, focus indicators, and accessible roles/names passed.
+Representative public and admin styles were checked in isolated fixtures.
+The public sample suggestion form also passed an axe scan and simulated
+keyboard focus check at both viewport widths. Axe marked admin link contrast
+as needing manual review because of the background. Human keyboard, contrast,
+screen-reader, and other application flow checks remain open. See the
+[developer guide](accessibility-testing.md).
+
+Text input, 2026-12-29: Chrome 159 and axe-core 4.14.1 checks found no
+violations in five Storybook states at 320px and 1280px. Simulated keyboard
+focus, typing, disabled behavior, accessible names/states and the public sample
+form's invalid-field focus passed. An isolated admin-style fixture had no
+violations, but axe marked contrast as needing manual review. Human keyboard,
+contrast, screen-reader, and real admin flow checks remain open.
+
+Textarea, 2026-12-29: Chrome 159 and axe-core 4.14.1 checks found no
+violations in five Storybook states or the public sample form's invalid state
+at 320px and 1280px. Simulated keyboard focus, multiline typing, disabled
+behavior, accessible names/states, error descriptions, and invalid-field focus
+passed. Human keyboard, contrast, screen-reader, and other application flow
+checks remain open.
+
+After these checks, required-field labels were changed to use red asterisks.
+Browser accessibility checks should be repeated for the updated markup.
+Disabled control styles were also changed; repeat the affected browser checks.
+
+Select, 2026-12-29: Chrome 159 and axe-core 4.14.1 found no violations in
+five Storybook states or the public sample neighborhood filter at 320px and
+1280px. Simulated Tab focus, disabled behavior, accessible names/states,
+forced-colors fallback, and public filtering passed. Axe marked select contrast
+incomplete because of the dropdown background image. Keyboard selection could
+not be verified in the headless native menu. Human keyboard, contrast,
+screen-reader, and admin flow checks remain open.
+
+Checkbox, 2026-12-29: Chrome 159 and axe-core 4.14.1 found no violations or
+incomplete checks in eight Storybook states at 320px and 1280px. Simulated
+Tab/Space behavior, label activation, disabled state, accessible names/states,
+grouping, and public sample filtering passed. The public filter panel had no
+violations, but select contrast remained incomplete. Human keyboard, contrast,
+screen-reader, and admin hours flow checks remain open.
+
+Filter group, 2026-12-29: Chrome 159 and axe-core checks found no violations
+in the section and fieldset stories or public sample filter panel at 320px and
+1280px. Simulated keyboard interaction, nested grouping, fieldset reset, public
+search filtering, and responsive layout passed. Axe marked select contrast
+incomplete in the fieldset story and public panel. Human keyboard, contrast,
+screen-reader, and real admin flow checks remain open.
+
+Dialog, 2026-12-29: Chrome 159 and axe-core checks found no violations or
+incomplete checks in four Storybook states at 320px and 1280px. Initial focus,
+Tab containment, focus return after Close, Escape and backdrop dismissal, and
+busy-state dismissal prevention passed. Human keyboard, contrast,
+screen-reader, and real admin editor flow checks remain open.
+
+Message, 2026-12-29: a small `Message` component was chosen over leaving plain
+paragraphs. It has neutral, error and success tones and never sets a role, so
+each call site keeps its own announcement behavior. Error and success call
+sites were migrated; loading, unavailable and empty text stays as plain
+paragraphs because neutral looks the same. Chrome and axe-core found no
+violations in the three Storybook states at 320px and 1280px. Screen-reader
+checks remain open, including whether conditionally mounted `status` messages
+are announced.
 
 ## Package and styling approach
 
@@ -221,9 +284,9 @@ refactor: existing workflow tests should continue passing unchanged. Investigate
 failures rather than changing expectations to match a migration; discuss any
 intentional behavioral change separately. Add focused tests for new shared
 component behavior without coupling existing workflow tests to CSS classes.
-Root Vitest discovers shared component tests under `packages/*/tests` as well
-as application tests. Its coverage configuration includes `packages/*/src`,
-including unimported source.
+Root Vitest discovers colocated shared component tests under `packages/*/src`
+as well as application tests. Its coverage configuration includes production
+source under `packages/*/src`, including unimported source.
 
 ## Verification for each migration
 
