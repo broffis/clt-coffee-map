@@ -78,6 +78,27 @@ The shared controls must support both patterns rather than adopting either
 form implementation. Keep the public suggestion honeypot and its visibility
 behavior app-owned.
 
+## Component migration checklist
+
+`Tested` means focused automated tests pass. `Accessibility testing` means the
+relevant automated and manual browser checks have been completed.
+`Implemented` means the representative call sites in the initial rollout have
+been migrated; it does not mean every existing instance has been replaced.
+Status and error messages remain an evaluation candidate, not a commitment to
+create a component.
+
+| Component | Created | Tested | Story added | Accessibility testing | Implemented |
+| --- | --- | --- | --- | --- | --- |
+| Button | [x] | [x] | [x] | [ ] | [x] |
+| Link | [x] | [x] | [x] | [ ] | [x] |
+| Text input | [ ] | [ ] | [ ] | [ ] | [ ] |
+| Textarea | [ ] | [ ] | [ ] | [ ] | [ ] |
+| Select | [ ] | [ ] | [ ] | [ ] | [ ] |
+| Checkbox | [ ] | [ ] | [ ] | [ ] | [ ] |
+| Filter group | [ ] | [ ] | [ ] | [ ] | [ ] |
+| Dialog | [ ] | [ ] | [ ] | [ ] | [ ] |
+| Status and error messages (evaluate) | [ ] | [ ] | [ ] | [ ] | [ ] |
+
 ## Package and styling approach
 
 - Follow the existing `packages/suggestions` workspace pattern: private ESM
