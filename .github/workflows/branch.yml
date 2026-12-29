@@ -98,5 +98,3 @@ jobs:
         run: pnpm install --frozen-lockfile
       - name: Build applications
         run: pnpm build
-      - name: Build Storybook
-        run: pnpm storybook:build
