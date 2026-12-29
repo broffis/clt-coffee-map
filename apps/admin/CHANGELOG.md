@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.16.0](https://github.com/broffis/clt-coffee-map/compare/admin-v0.15.0...admin-v0.16.0) (2026-12-29)
+
+
+### Features
+
+* **ui:** add shared component library ([#138](https://github.com/broffis/clt-coffee-map/issues/138)) ([87a1668](https://github.com/broffis/clt-coffee-map/commit/87a1668410d5b051b8be105fd560650cb149b318))
+
 ## [0.15.0](https://github.com/broffis/clt-coffee-map/compare/admin-v0.14.0...admin-v0.15.0) (2026-12-24)
 
 
